@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Http\Controllers\Penanganan;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreRiwayatPenangananRequest;
+use App\Http\Requests\UpdateRiwayatPenangananRequest;
+use App\Models\RiwayatPenanganan;
+use App\Models\TiketLaporan;
+use App\Models\Unit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
+
+class RiwayatPenangananController extends Controller
+{
+    public function index(): View
+    {
+        $units = Unit::query()->orderBy('nama_unit')->get();
+
+        return view('penanganan.riwayat.index', compact('units'));
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $query = RiwayatPenanganan::query()
+            ->with(['tiketLaporan.unit', 'admin'])
+            ->select('riwayat_penanganans.*')
+            ->when($user->role !== 'admin', function ($q) use ($user) {
+                $q->whereHas('tiketLaporan', fn ($t) => $t->where('user_id', $user->id));
+            })
+            ->when($request->filled('status_update'), fn ($q) => $q->where('riwayat_penanganans.status_update', $request->string('status_update')))
+            ->when($request->filled('unit_id'), function ($q) use ($request) {
+                $unitId = $request->integer('unit_id');
+                $q->whereHas('tiketLaporan', fn ($t) => $t->where('unit_id', $unitId));
+            })
+            ->when($request->filled('tanggal_mulai'), fn ($q) => $q->whereDate('riwayat_penanganans.created_at', '>=', $request->string('tanggal_mulai')))
+            ->when($request->filled('tanggal_selesai'), fn ($q) => $q->whereDate('riwayat_penanganans.created_at', '<=', $request->string('tanggal_selesai')));
+
+        return DataTables::eloquent($query)
+            ->addIndexColumn()
+            ->addColumn('tiket_judul', function (RiwayatPenanganan $riwayat) {
+                $tiket = $riwayat->tiketLaporan;
+                if (! $tiket) {
+                    return '-';
+                }
+
+                $url = route('penanganan.tiket.show', $tiket);
+
+                return '<a href="'.$url.'" class="fw-semibold text-decoration-none">'.e($tiket->judul).'</a>';
+            })
+            ->addColumn('unit_nama', fn (RiwayatPenanganan $riwayat) => e($riwayat->tiketLaporan?->unit?->nama_unit ?? '-'))
+            ->addColumn('admin_nama', fn (RiwayatPenanganan $riwayat) => e($riwayat->admin?->name ?? '-'))
+            ->editColumn('status_update', fn (RiwayatPenanganan $riwayat) => $this->badgeStatus($riwayat->status_update))
+            ->editColumn('catatan', fn (RiwayatPenanganan $riwayat) => e(Str::limit($riwayat->catatan, 65)))
+            ->editColumn('created_at', fn (RiwayatPenanganan $riwayat) => $riwayat->created_at?->format('d M Y H:i') ?? '-')
+            ->addColumn('aksi', function (RiwayatPenanganan $riwayat) use ($user) {
+                $showUrl = route('penanganan.riwayat.show', $riwayat);
+                $buttons = '<div class="btn-group btn-group-sm" role="group">';
+                $buttons .= '<a href="'.$showUrl.'" class="btn btn-outline-info" title="Detail"><i class="bi bi-eye"></i></a>';
+
+                if ($user->role === 'admin') {
+                    $editUrl = route('penanganan.riwayat.edit', $riwayat);
+                    $deleteUrl = route('penanganan.riwayat.destroy', $riwayat);
+                    $buttons .= '<a href="'.$editUrl.'" class="btn btn-outline-warning" title="Edit"><i class="bi bi-pencil"></i></a>';
+                    $buttons .= '<form action="'.$deleteUrl.'" method="POST" class="d-inline form-confirm" data-title="Hapus Riwayat?" data-text="Catatan riwayat penanganan ini akan dihapus permanen." data-confirm-text="Ya, Hapus">'
+                        .csrf_field()
+                        .method_field('DELETE')
+                        .'<button type="submit" class="btn btn-outline-danger btn-sm" title="Hapus"><i class="bi bi-trash"></i></button>'
+                        .'</form>';
+                }
+
+                $buttons .= '</div>';
+
+                return $buttons;
+            })
+            ->rawColumns(['tiket_judul', 'status_update', 'aksi'])
+            ->toJson();
+    }
+
+    public function create(Request $request): View
+    {
+        $this->ensureAdmin($request);
+
+        $tikets = TiketLaporan::query()
+            ->with('unit')
+            ->latest()
+            ->get();
+
+        $selectedTiketId = $request->integer('tiket_id') ?: null;
+
+        return view('penanganan.riwayat.create', compact('tikets', 'selectedTiketId'));
+    }
+
+    public function store(StoreRiwayatPenangananRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        $fotoPath = null;
+        if ($request->hasFile('foto_hasil')) {
+            $fotoPath = $request->file('foto_hasil')->store('penanganan', 'public');
+        }
+
+        $riwayat = DB::transaction(function () use ($validated, $fotoPath, $request) {
+            $item = RiwayatPenanganan::create([
+                'tiket_laporan_id' => $validated['tiket_laporan_id'],
+                'admin_id' => $request->user()->id,
+                'status_update' => $validated['status_update'],
+                'catatan' => $validated['catatan'],
+                'foto_hasil' => $fotoPath,
+            ]);
+
+            TiketLaporan::query()
+                ->whereKey($validated['tiket_laporan_id'])
+                ->update(['status' => $validated['status_update']]);
+
+            return $item;
+        });
+
+        return redirect()
+            ->route('penanganan.riwayat.show', $riwayat)
+            ->with('success', 'Riwayat penanganan berhasil ditambahkan dan status tiket diperbarui.');
+    }
+
+    public function show(Request $request, RiwayatPenanganan $riwayat): View
+    {
+        $user = $request->user();
+        $riwayat->load(['tiketLaporan.user', 'tiketLaporan.unit', 'admin']);
+
+        abort_if(
+            $user->role !== 'admin' && $riwayat->tiketLaporan?->user_id !== $user->id,
+            403,
+            'Anda tidak memiliki akses ke riwayat ini.'
+        );
+
+        return view('penanganan.riwayat.show', compact('riwayat'));
+    }
+
+    public function edit(Request $request, RiwayatPenanganan $riwayat): View
+    {
+        $this->ensureAdmin($request);
+
+        $tikets = TiketLaporan::query()
+            ->with('unit')
+            ->latest()
+            ->get();
+
+        return view('penanganan.riwayat.edit', compact('riwayat', 'tikets'));
+    }
+
+    public function update(UpdateRiwayatPenangananRequest $request, RiwayatPenanganan $riwayat): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        $fotoPath = $riwayat->foto_hasil;
+
+        if ($request->boolean('hapus_foto') && $fotoPath) {
+            Storage::disk('public')->delete($fotoPath);
+            $fotoPath = null;
+        }
+
+        if ($request->hasFile('foto_hasil')) {
+            if ($fotoPath) {
+                Storage::disk('public')->delete($fotoPath);
+            }
+            $fotoPath = $request->file('foto_hasil')->store('penanganan', 'public');
+        }
+
+        DB::transaction(function () use ($riwayat, $validated, $fotoPath) {
+            $riwayat->update([
+                'tiket_laporan_id' => $validated['tiket_laporan_id'],
+                'status_update' => $validated['status_update'],
+                'catatan' => $validated['catatan'],
+                'foto_hasil' => $fotoPath,
+            ]);
+
+            // Sinkronkan status tiket jika ini adalah catatan terbaru untuk tiket tersebut
+            $latestId = RiwayatPenanganan::query()
+                ->where('tiket_laporan_id', $validated['tiket_laporan_id'])
+                ->latest('id')
+                ->value('id');
+
+            if ($latestId === $riwayat->id) {
+                TiketLaporan::query()
+                    ->whereKey($validated['tiket_laporan_id'])
+                    ->update(['status' => $validated['status_update']]);
+            }
+        });
+
+        return redirect()
+            ->route('penanganan.riwayat.show', $riwayat)
+            ->with('success', 'Riwayat penanganan berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, RiwayatPenanganan $riwayat): RedirectResponse
+    {
+        $this->ensureAdmin($request);
+
+        if ($riwayat->foto_hasil) {
+            Storage::disk('public')->delete($riwayat->foto_hasil);
+        }
+
+        $riwayat->delete();
+
+        return redirect()
+            ->route('penanganan.riwayat.index')
+            ->with('success', 'Riwayat penanganan berhasil dihapus.');
+    }
+
+    private function ensureAdmin(Request $request): void
+    {
+        abort_if($request->user()?->role !== 'admin', 403, 'Hanya Admin / Pengelola yang dapat mengakses halaman ini.');
+    }
+
+    private function badgeStatus(string $status): string
+    {
+        return match ($status) {
+            'pending' => '<span class="badge bg-warning text-dark">Pending</span>',
+            'proses' => '<span class="badge bg-info text-dark">Diproses</span>',
+            'selesai' => '<span class="badge bg-success">Selesai</span>',
+            default => '<span class="badge bg-secondary">'.e($status).'</span>',
+        };
+    }
+}

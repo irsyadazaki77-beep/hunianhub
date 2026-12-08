@@ -96,5 +96,7 @@ class DatabaseSeeder extends Seeder
             'status' => 'lunas',
             'tanggal_bayar' => now(),
         ]);
+
+        $this->call(RiwayatPenangananSeeder::class);
     }
 }
