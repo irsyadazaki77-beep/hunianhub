@@ -8,16 +8,21 @@ Program Studi S1 Sistem Informasi, Telkom University Surabaya
 ## Topik SDGs
 - **SDG 11:** Sustainable Cities and Communities (Kota dan Permukiman yang Berkelanjutan)
 
-## Anggota Kelompok 6
-1. **Zaki** — Setup, Auth & Role, Manajemen Unit/Kamar (`fitur-auth-unit`)
-2. **Daniel** — Tiket Laporan Kerusakan & Upload Foto Bukti (`fitur-tiket-laporan`)
-3. **Nabil** — Penanganan, Tracking Status (DataTables) & Dashboard (`fitur-penanganan-tracking`)
-4. **Deva** — Tagihan Iuran, Upload Bukti Bayar & Cetak PDF DomPDF (`fitur-tagihan-pdf`)
+## Struktur Branch & Pembagian Tim (Kelompok 6)
+- `main` — Branch utama/produksi (terproteksi, wajib lewat Pull Request)
+- `develop` — Branch integrasi/cadangan sebelum masuk ke `main`
+
+| Anggota | Branch | Fokus Fitur |
+| :--- | :--- | :--- |
+| **Zaki** | `zaki-auth-unit` | Setup, Auth & Role, Manajemen Unit/Kamar |
+| **Daniel** | `daniel-tiket-laporan` | Tiket Laporan Kerusakan & Upload Foto Bukti |
+| **Nabil** | `nabil-penanganan-tracking` | Penanganan, Tracking Status (DataTables) & Dashboard |
+| **Deva** | `deva-tagihan-pdf` | Tagihan Iuran, Upload Bukti Bayar & Cetak PDF DomPDF |
 
 ## Alur Kerja Git (Workflow)
-1. Jangan commit langsung ke branch `main`.
+1. Jangan commit langsung ke `main` atau `develop`.
 2. Kerjakan fitur di branch masing-masing:
    ```bash
-   git checkout <nama-branch>
+   git checkout <nama-branch-kamu>
    ```
-3. Push ke GitHub lalu buat **Pull Request** ke `main`.
+3. Push ke GitHub lalu buat **Pull Request** ke `develop` (untuk uji coba/gabung bareng) atau ke `main` setelah siap.
