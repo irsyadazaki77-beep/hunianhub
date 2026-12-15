@@ -4,126 +4,153 @@
 @section('page_title', 'Dashboard Ringkasan')
 
 @section('content')
-<div class="mb-4">
-    <h4 class="fw-bold mb-1">Halo, {{ Auth::user()->name }}!</h4>
-    <p class="text-muted small mb-0">
-        @if (Auth::user()->unit)
-            Unit Anda: <strong>{{ Auth::user()->unit->nama_unit }}</strong> &middot;
-        @endif
-        Ringkasan kondisi fasilitas dan iuran hunian saat ini.
-    </p>
-</div>
-
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm card-hover h-100">
-            <div class="card-body d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Total Unit</div>
-                    <div class="fs-2 fw-bold text-success">{{ $stats['units'] }}</div>
-                </div>
-                <div class="bg-success-subtle text-success rounded-3 p-3">
-                    <i class="bi bi-building fs-4"></i>
-                </div>
+        <div class="saas-card p-3 h-100">
+            <div class="text-muted small mb-1">Total Unit</div>
+            <div class="d-flex align-items-baseline justify-content-between">
+                <span class="fs-3 fw-bold tabular-nums">{{ $stats['units'] }}</span>
+                <span class="status-pill status-pill-success">
+                    <span class="dot"></span>{{ $stats['units_terisi'] }} terisi
+                </span>
             </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm card-hover h-100">
-            <div class="card-body d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Unit Terisi</div>
-                    <div class="fs-2 fw-bold text-info">{{ $stats['units_terisi'] }}</div>
-                </div>
-                <div class="bg-info-subtle text-info rounded-3 p-3">
-                    <i class="bi bi-people-fill fs-4"></i>
-                </div>
+        <div class="saas-card p-3 h-100">
+            <div class="text-muted small mb-1">Tiket Laporan</div>
+            <div class="d-flex align-items-baseline justify-content-between">
+                <span class="fs-3 fw-bold tabular-nums">{{ $stats['tiket'] }}</span>
+                <span class="status-pill status-pill-info">
+                    <span class="dot"></span>{{ $stats['tiket_aktif'] }} aktif
+                </span>
             </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm card-hover h-100">
-            <div class="card-body d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Tiket Laporan</div>
-                    <div class="fs-2 fw-bold text-warning">{{ $stats['tiket'] }}</div>
-                </div>
-                <div class="bg-warning-subtle text-warning rounded-3 p-3">
-                    <i class="bi bi-wrench-adjustable fs-4"></i>
-                </div>
+        <div class="saas-card p-3 h-100">
+            <div class="text-muted small mb-1">Tiket Selesai</div>
+            <div class="d-flex align-items-baseline justify-content-between">
+                <span class="fs-3 fw-bold tabular-nums">{{ $stats['tiket_selesai'] }}</span>
+                <span class="status-pill status-pill-success">
+                    <span class="dot"></span>Tuntas
+                </span>
             </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card border-0 shadow-sm card-hover h-100">
-            <div class="card-body d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="text-muted small">Iuran Lunas</div>
-                    <div class="fs-2 fw-bold text-primary">{{ $stats['iuran_lunas'] }}</div>
-                </div>
-                <div class="bg-primary-subtle text-primary rounded-3 p-3">
-                    <i class="bi bi-cash-coin fs-4"></i>
-                </div>
+        <div class="saas-card p-3 h-100">
+            <div class="text-muted small mb-1">Iuran Lunas</div>
+            <div class="d-flex align-items-baseline justify-content-between">
+                <span class="fs-3 fw-bold tabular-nums">{{ $stats['iuran_lunas'] }}</span>
+                <span class="status-pill status-pill-warning">
+                    <span class="dot"></span>{{ $stats['iuran_belum'] }} belum
+                </span>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-5">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white fw-bold border-0 pt-3">
-                <i class="bi bi-pie-chart-fill text-success me-2"></i>Laporan per Kategori
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="saas-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Laporan per Kategori</h6>
+                <span class="text-muted small">Distribusi Kendala</span>
             </div>
-            <div class="card-body d-flex align-items-center justify-content-center">
-                <canvas id="kategoriChart" style="max-height: 260px;"></canvas>
+            <div style="height: 240px;">
+                <canvas id="kategoriChart"></canvas>
             </div>
         </div>
     </div>
-    <div class="col-lg-7">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white fw-bold border-0 pt-3 d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-clock-history text-success me-2"></i>Tiket Laporan Terbaru</span>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Unit</th>
-                                <th>Judul Kendala</th>
-                                <th>Kategori</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($recentTikets as $tiket)
-                                <tr>
-                                    <td class="fw-semibold">{{ $tiket->unit->nama_unit ?? '-' }}</td>
-                                    <td>{{ $tiket->judul }}</td>
-                                    <td><span class="badge bg-secondary text-uppercase">{{ $tiket->kategori }}</span></td>
-                                    <td>
-                                        @php
-                                            $badge = match($tiket->status) {
-                                                'pending' => 'bg-warning text-dark',
-                                                'proses' => 'bg-info text-dark',
-                                                'selesai' => 'bg-success',
-                                                default => 'bg-secondary',
-                                            };
-                                        @endphp
-                                        <span class="badge {{ $badge }} text-uppercase">{{ $tiket->status }}</span>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted py-4">Belum ada tiket laporan.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+
+    <div class="col-lg-4">
+        <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="fw-bold mb-3">Status Penanganan</h6>
+                @php
+                    $totalT = max($stats['tiket'], 1);
+                    $pctSelesai = round(($stats['tiket_selesai'] / $totalT) * 100);
+                    $pctProses = round(($stats['tiket_proses'] / $totalT) * 100);
+                    $pctPending = max(0, 100 - $pctSelesai - $pctProses);
+                @endphp
+                <div class="progress mb-4" style="height: 10px; border-radius: 999px;">
+                    <div class="progress-bar bg-primary" style="width: {{ $pctSelesai }}%"></div>
+                    <div class="progress-bar bg-info" style="width: {{ $pctProses }}%"></div>
+                    <div class="progress-bar bg-warning" style="width: {{ $pctPending }}%"></div>
+                </div>
+
+                <div class="d-flex flex-column gap-2 small">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="d-flex align-items-center gap-2"><span class="rounded-circle bg-primary d-inline-block" style="width:8px;height:8px;"></span>Selesai</span>
+                        <span class="fw-semibold tabular-nums">{{ $stats['tiket_selesai'] }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="d-flex align-items-center gap-2"><span class="rounded-circle bg-info d-inline-block" style="width:8px;height:8px;"></span>Diproses</span>
+                        <span class="fw-semibold tabular-nums">{{ $stats['tiket_proses'] }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="d-flex align-items-center gap-2"><span class="rounded-circle bg-warning d-inline-block" style="width:8px;height:8px;"></span>Pending</span>
+                        <span class="fw-semibold tabular-nums">{{ $stats['tiket_pending'] }}</span>
+                    </div>
                 </div>
             </div>
+
+            <div class="pt-3 border-top mt-3 d-grid gap-2">
+                <a href="{{ route('penanganan.dashboard') }}" class="btn btn-light border btn-sm fw-medium">
+                    Buka Tracking Penanganan
+                </a>
+            </div>
         </div>
+    </div>
+</div>
+
+<div class="saas-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Aktivitas Tiket Terbaru</h6>
+        <a href="{{ route('tickets.index') }}" class="text-primary small fw-semibold text-decoration-none">Lihat Semua &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-muted text-uppercase">
+                <tr>
+                    <th class="ps-4">Unit</th>
+                    <th>Judul Kendala</th>
+                    <th>Kategori</th>
+                    <th>Status</th>
+                    <th class="text-end pe-4">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($recentTikets as $tiket)
+                    <tr>
+                        <td class="ps-4 fw-semibold">{{ $tiket->unit->nama_unit ?? '-' }}</td>
+                        <td>{{ $tiket->judul }}</td>
+                        <td><span class="badge bg-light text-dark border text-uppercase">{{ $tiket->kategori }}</span></td>
+                        <td>
+                            @php
+                                $pillClass = match($tiket->status) {
+                                    'pending' => 'status-pill-warning',
+                                    'proses' => 'status-pill-info',
+                                    'selesai' => 'status-pill-success',
+                                    default => 'status-pill-info',
+                                };
+                            @endphp
+                            <span class="status-pill {{ $pillClass }}">
+                                <span class="dot"></span>{{ ucfirst($tiket->status) }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <a href="{{ route('penanganan.tiket.show', $tiket) }}" class="btn btn-light border btn-sm">Lihat</a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">Belum ada tiket laporan.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 </div>
 @endsection
@@ -134,19 +161,26 @@
     const ctx = document.getElementById('kategoriChart');
     if (ctx) {
         new Chart(ctx, {
-            type: 'doughnut',
+            type: 'bar',
             data: {
                 labels: @json($chartLabels),
                 datasets: [{
+                    label: 'Jumlah Laporan',
                     data: @json($chartValues),
-                    backgroundColor: ['#198754', '#ffc107', '#0dcaf0', '#6c757d', '#dc3545'],
-                    borderWidth: 2
+                    backgroundColor: 'rgba(13, 148, 136, 0.85)',
+                    borderRadius: 8,
+                    barThickness: 36
                 }]
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
                 plugins: {
-                    legend: { position: 'bottom' }
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                    x: { grid: { display: false } }
                 }
             }
         });

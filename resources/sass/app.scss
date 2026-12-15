@@ -1,27 +1,89 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-// Override Bootstrap primary/success tokens before import
 $font-family-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-$primary: #0f766e;
+$primary: #0d9488;
 $success: #0d9488;
-$dark: #0f172a;
-$body-bg: #f8fafc;
+$dark: #111827;
+$body-bg: #fcfcfd;
 
 @import 'bootstrap/scss/bootstrap';
 
 body {
     font-family: $font-family-sans-serif;
-    color: #1e293b;
+    color: #111827;
+    background-color: #fcfcfd;
+    letter-spacing: -0.01em;
 }
 
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+// Public Portal Hero
 .portal-hero {
     background-color: #0f172a;
     background-image: radial-gradient(circle at 85% 20%, rgba(13, 148, 136, 0.25) 0%, transparent 50%),
                       radial-gradient(circle at 15% 80%, rgba(15, 118, 110, 0.18) 0%, transparent 45%);
 }
 
+// Light Minimalist SaaS Shell
+.sidebar-light {
+    min-height: 100vh;
+    width: 248px;
+    background-color: #fafafa;
+    border-right: 1px solid #e5e7eb;
+    flex-shrink: 0;
+}
+
+.sidebar-light .sidebar-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #9ca3af;
+    text-transform: uppercase;
+    padding: 0 0.75rem;
+    margin-bottom: 0.35rem;
+}
+
+.sidebar-light .nav-link {
+    color: #4b5563;
+    border-radius: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-light .nav-link:hover {
+    background-color: #f3f4f6;
+    color: #111827;
+}
+
+.sidebar-light .nav-link.active {
+    background-color: #f0fdfa;
+    color: #0d9488;
+    font-weight: 600;
+}
+
+.topbar-light {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    min-height: 60px;
+}
+
+.saas-card {
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
 .card-subtle {
-    border: 1px solid #e2e8f0;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
     transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     &:hover {
         border-color: #99f6e4;
@@ -30,26 +92,50 @@ body {
     }
 }
 
-.sidebar-nav {
-    min-height: 100vh;
-    width: 260px;
-    background: #0f172a;
-    color: #cbd5e1;
-    flex-shrink: 0;
+// Status Dot-Badges
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid transparent;
 }
 
-.sidebar-nav .nav-link {
-    color: #94a3b8;
-    border-radius: 0.5rem;
-    padding: 0.65rem 0.9rem;
-    font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
+.status-pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
 }
 
-.sidebar-nav .nav-link:hover,
-.sidebar-nav .nav-link.active {
-    background-color: rgba(13, 148, 136, 0.2);
-    color: #ffffff;
+.status-pill-success {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+    .dot { background-color: #10b981; }
+}
+
+.status-pill-info {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border-color: #bfdbfe;
+    .dot { background-color: #3b82f6; }
+}
+
+.status-pill-warning {
+    background-color: #fffbeb;
+    color: #92400e;
+    border-color: #fde68a;
+    .dot { background-color: #f59e0b; }
+}
+
+.status-pill-danger {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+    .dot { background-color: #ef4444; }
 }
 
 .auth-split-panel {
@@ -58,8 +144,10 @@ body {
 }
 
 @media (max-width: 991.98px) {
-    .sidebar-nav {
+    .sidebar-light {
         width: 100%;
         min-height: auto;
+        border-right: none;
+        border-bottom: 1px solid #e5e7eb;
     }
 }

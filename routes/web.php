@@ -37,7 +37,12 @@ Route::middleware('auth')->group(function () {
             'units' => Unit::count(),
             'units_terisi' => Unit::where('status', 'terisi')->count(),
             'tiket' => TiketLaporan::count(),
+            'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
+            'tiket_pending' => TiketLaporan::where('status', 'pending')->count(),
+            'tiket_proses' => TiketLaporan::where('status', 'proses')->count(),
+            'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
             'iuran_lunas' => TagihanIuran::where('status', 'lunas')->count(),
+            'iuran_belum' => TagihanIuran::where('status', '!=', 'lunas')->count(),
         ];
 
         $byKategori = TiketLaporan::selectRaw('kategori, count(*) as total')
