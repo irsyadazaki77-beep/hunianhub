@@ -167,7 +167,7 @@
                 datasets: [{
                     label: 'Jumlah Laporan',
                     data: @json($chartValues),
-                    backgroundColor: 'rgba(13, 148, 136, 0.85)',
+                    backgroundColor: 'rgba(47, 94, 78, 0.88)',
                     borderRadius: 8,
                     barThickness: 36
                 }]

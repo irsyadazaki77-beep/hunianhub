@@ -13,7 +13,7 @@
         <!-- Light Minimalist Sidebar -->
         <aside class="sidebar-light d-flex flex-column p-3">
             <a href="{{ route('home') }}" class="d-flex align-items-center gap-2 text-dark text-decoration-none fw-bold fs-5 mb-4 px-2">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary-subtle text-primary" style="width: 32px; height: 32px;">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary text-white" style="width: 32px; height: 32px;">
                     <i class="bi bi-houses-fill fs-6"></i>
                 </span>
                 <span>HunianHub</span>
