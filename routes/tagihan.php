@@ -15,8 +15,9 @@ Route::middleware(['auth'])->prefix('tagihan')->name('tagihan.')->group(function
     Route::put('/{tagihan}', [TagihanIuranController::class, 'update'])->name('update');
     Route::delete('/{tagihan}', [TagihanIuranController::class, 'destroy'])->name('destroy');
 
-    // Alur pembayaran & verifikasi
+    // Alur pembayaran, verifikasi & cetak PDF
     Route::post('/{tagihan}/upload-bukti', [TagihanIuranController::class, 'uploadBukti'])->name('upload-bukti');
     Route::patch('/{tagihan}/verifikasi', [TagihanIuranController::class, 'verifikasi'])->name('verifikasi');
     Route::patch('/{tagihan}/tolak', [TagihanIuranController::class, 'tolak'])->name('tolak');
+    Route::get('/{tagihan}/pdf', [TagihanIuranController::class, 'cetakPdf'])->name('pdf');
 });

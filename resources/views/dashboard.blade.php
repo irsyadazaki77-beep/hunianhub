@@ -7,13 +7,23 @@
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
         <div class="saas-card p-3 h-100">
-            <div class="text-muted small mb-1">Total Unit</div>
-            <div class="d-flex align-items-baseline justify-content-between">
-                <span class="fs-3 fw-bold tabular-nums">{{ $stats['units'] }}</span>
-                <span class="status-pill status-pill-success">
-                    <span class="dot"></span>{{ $stats['units_terisi'] }} terisi
-                </span>
-            </div>
+            @if (Auth::user()->role === 'admin')
+                <div class="text-muted small mb-1">Total Unit</div>
+                <div class="d-flex align-items-baseline justify-content-between">
+                    <span class="fs-3 fw-bold tabular-nums">{{ $stats['units'] }}</span>
+                    <span class="status-pill status-pill-success">
+                        <span class="dot"></span>{{ $stats['units_terisi'] }} terisi
+                    </span>
+                </div>
+            @else
+                <div class="text-muted small mb-1">Unit Saya</div>
+                <div class="d-flex align-items-baseline justify-content-between">
+                    <span class="fs-5 fw-bold text-truncate">{{ Auth::user()->unit?->nama_unit ?? 'Belum Ada' }}</span>
+                    <span class="status-pill status-pill-success">
+                        <span class="dot"></span>Aktif
+                    </span>
+                </div>
+            @endif
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">

@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use App\Http\Requests\UploadBuktiBayarRequest;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Response;
 
 class TagihanIuranController extends Controller
 {
@@ -295,6 +297,19 @@ class TagihanIuranController extends Controller
         return redirect()
             ->route('tagihan.show', $tagihan)
             ->with('warning', 'Bukti bayar ditolak. Status dikembalikan ke Belum Bayar.');
+    }
+
+    /**
+     * Cetak kuitansi tagihan dalam format PDF (DomPDF).
+     */
+    public function cetakPdf(TagihanIuran $tagihan): Response
+    {
+        $this->ensureCanAccess($tagihan);
+        $tagihan->load(['unit', 'user']);
+
+        $pdf = Pdf::loadView('tagihan.pdf', compact('tagihan'));
+
+        return $pdf->download('kuitansi-hunianhub-' . str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT) . '.pdf');
     }
 
     /**

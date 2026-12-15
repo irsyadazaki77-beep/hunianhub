@@ -33,19 +33,29 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
+        $user = auth()->user();
+        $isAdmin = $user->role === 'admin';
+
+        $tiketBase = TiketLaporan::query()
+            ->when(! $isAdmin, fn ($q) => $q->where('user_id', $user->id));
+
+        $tagihanBase = TagihanIuran::query()
+            ->when(! $isAdmin, fn ($q) => $q->where('user_id', $user->id));
+
         $stats = [
-            'units' => Unit::count(),
-            'units_terisi' => Unit::where('status', 'terisi')->count(),
-            'tiket' => TiketLaporan::count(),
-            'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
-            'tiket_pending' => TiketLaporan::where('status', 'pending')->count(),
-            'tiket_proses' => TiketLaporan::where('status', 'proses')->count(),
-            'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
-            'iuran_lunas' => TagihanIuran::where('status', 'lunas')->count(),
-            'iuran_belum' => TagihanIuran::where('status', '!=', 'lunas')->count(),
+            'units' => $isAdmin ? Unit::count() : ($user->unit_id ? 1 : 0),
+            'units_terisi' => $isAdmin ? Unit::where('status', 'terisi')->count() : ($user->unit_id ? 1 : 0),
+            'tiket' => (clone $tiketBase)->count(),
+            'tiket_aktif' => (clone $tiketBase)->whereIn('status', ['pending', 'proses'])->count(),
+            'tiket_pending' => (clone $tiketBase)->where('status', 'pending')->count(),
+            'tiket_proses' => (clone $tiketBase)->where('status', 'proses')->count(),
+            'tiket_selesai' => (clone $tiketBase)->where('status', 'selesai')->count(),
+            'iuran_lunas' => (clone $tagihanBase)->where('status', 'lunas')->count(),
+            'iuran_belum' => (clone $tagihanBase)->where('status', '!=', 'lunas')->count(),
         ];
 
-        $byKategori = TiketLaporan::selectRaw('kategori, count(*) as total')
+        $byKategori = (clone $tiketBase)
+            ->selectRaw('kategori, count(*) as total')
             ->groupBy('kategori')
             ->pluck('total', 'kategori');
 
@@ -54,10 +64,10 @@ Route::middleware('auth')->group(function () {
 
         if ($chartLabels->isEmpty()) {
             $chartLabels = collect(['Belum ada data']);
-            $chartValues = collect([1]);
+            $chartValues = collect([0]);
         }
 
-        $recentTikets = TiketLaporan::with('unit')->latest()->take(5)->get();
+        $recentTikets = (clone $tiketBase)->with('unit')->latest()->take(5)->get();
 
         return view('dashboard', compact('stats', 'chartLabels', 'chartValues', 'recentTikets'));
     })->name('dashboard');

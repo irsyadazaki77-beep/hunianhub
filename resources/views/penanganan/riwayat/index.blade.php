@@ -13,9 +13,6 @@
 
     @if (auth()->user()->role === 'admin')
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-success" disabled title="Segera hadir">
-                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
-            </button>
             <a href="{{ route('penanganan.riwayat.create') }}" class="btn btn-primary">
                 <i class="bi bi-plus-circle me-1"></i> Tambah Riwayat
             </a>
@@ -35,15 +32,17 @@
                     <option value="selesai">Selesai</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
-                <select id="filterUnit" class="form-select form-select-sm">
-                    <option value="">Semua Unit</option>
-                    @foreach ($units as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (auth()->user()->role === 'admin')
+                <div class="col-md-3">
+                    <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
+                    <select id="filterUnit" class="form-select form-select-sm">
+                        <option value="">Semua Unit</option>
+                        @foreach ($units as $unit)
+                            <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-md-2">
                 <label for="filterMulai" class="form-label small fw-semibold">Dari Tanggal</label>
                 <input type="date" id="filterMulai" class="form-control form-control-sm">

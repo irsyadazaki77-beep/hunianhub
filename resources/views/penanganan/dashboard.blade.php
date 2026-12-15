@@ -115,7 +115,7 @@
                         data-chart="doughnut"
                         data-labels='@json($chartStatus["labels"])'
                         data-values='@json($chartStatus["values"])'
-                        data-colors='@json(["#ffc107", "#0dcaf0", "#198754"])'
+                        data-colors='@json(["#c2410c", "#475569", "#2f5e4e"])'
                         height="220"></canvas>
                 </div>
             </div>
@@ -206,7 +206,7 @@
                 @forelse ($tiketTerbaru as $item)
                     <tr>
                         <td class="fw-semibold">{{ $item->judul }}</td>
-                        <td>{{ $item->unit?->nama_unit ?? '-' }}</td>
+                        <td class="text-nowrap">{{ $item->unit?->nama_unit ?? '-' }}</td>
                         <td>{{ $item->user?->name ?? '-' }}</td>
                         <td><span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">{{ $item->kategori }}</span></td>
                         <td>
@@ -219,8 +219,8 @@
                             @endif
                         </td>
                         <td><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }} log</span></td>
-                        <td class="small text-muted">{{ $item->created_at?->format('d M Y H:i') }}</td>
-                        <td class="text-end">
+                        <td class="small text-muted text-nowrap">{{ $item->created_at?->format('d M Y H:i') }}</td>
+                        <td class="text-end text-nowrap">
                             <a href="{{ route('penanganan.tiket.show', $item) }}" class="btn btn-sm btn-outline-primary">
                                 Detail
                             </a>
@@ -263,15 +263,17 @@
                     <option value="lainnya">Lainnya</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
-                <select id="filterUnit" class="form-select form-select-sm">
-                    <option value="">Semua Unit</option>
-                    @foreach ($units as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (auth()->user()->role === 'admin')
+                <div class="col-md-2">
+                    <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
+                    <select id="filterUnit" class="form-select form-select-sm">
+                        <option value="">Semua Unit</option>
+                        @foreach ($units as $unit)
+                            <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-md-2">
                 <label for="filterMulai" class="form-label small fw-semibold">Dari Tanggal</label>
                 <input type="date" id="filterMulai" class="form-control form-control-sm">

@@ -26,13 +26,11 @@ class ProfileController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'no_hp' => ['nullable', 'string', 'max:20'],
-            'unit_id' => ['nullable', 'exists:units,id'],
         ]);
 
         $user->update([
             'name' => $validated['name'],
             'no_hp' => $validated['no_hp'] ?? null,
-            'unit_id' => $validated['unit_id'] ?? $user->unit_id,
         ]);
 
         return redirect()->route('profile.edit')->with('success', 'Profil berhasil diperbarui.');

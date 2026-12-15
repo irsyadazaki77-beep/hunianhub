@@ -28,15 +28,9 @@
                     </div>
                     @if ($user->role === 'penghuni')
                         <div class="mb-3">
-                            <label for="unit_id" class="form-label small fw-semibold">Unit / Kamar</label>
-                            <select class="form-select" id="unit_id" name="unit_id">
-                                <option value="">-- Belum memilih unit --</option>
-                                @foreach ($units as $unit)
-                                    <option value="{{ $unit->id }}" @selected(old('unit_id', $user->unit_id) == $unit->id)>
-                                        {{ $unit->nama_unit }} ({{ ucfirst($unit->tipe) }})
-                                    </option>
-                                @endforeach
-                            </select>
+                            <label class="form-label small fw-semibold">Unit / Kamar</label>
+                            <input type="text" class="form-control bg-light" value="{{ $user->unit ? $user->unit->nama_unit . ' (' . ucfirst($user->unit->tipe) . ')' : 'Belum menempati unit' }}" disabled>
+                            <div class="form-text">Perubahan unit hanya dapat dilakukan oleh pengelola/admin.</div>
                         </div>
                     @endif
                     <button type="submit" class="btn btn-primary fw-semibold">

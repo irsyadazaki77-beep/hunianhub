@@ -21,7 +21,9 @@ class RiwayatPenangananController extends Controller
 {
     public function index(): View
     {
-        $units = Unit::query()->orderBy('nama_unit')->get();
+        $units = auth()->user()->role === 'admin'
+            ? Unit::query()->orderBy('nama_unit')->get()
+            : collect();
 
         return view('penanganan.riwayat.index', compact('units'));
     }

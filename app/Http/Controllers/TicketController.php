@@ -23,13 +23,13 @@ class TicketController extends Controller
         );
 
         $query = TiketLaporan::with(['user', 'unit'])
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
+            ->when($request->filled('q'), fn ($q) => $q->where('judul', 'like', '%' . $request->string('q') . '%'))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('kategori'), fn ($q) => $q->where('kategori', $request->string('kategori')))
             ->latest();
 
-        if ($user->role !== 'admin') {
-            $query->where('user_id', $user->id);
-        }
-
-        $tickets = $query->paginate(10);
+        $tickets = $query->paginate(10)->withQueryString();
 
         return view('tickets.index', compact('tickets'));
     }

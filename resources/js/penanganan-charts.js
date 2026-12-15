@@ -19,11 +19,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const defaultColors = [
-            '#0d6efd',
-            '#ffc107',
-            '#0dcaf0',
-            '#198754',
-            '#6c757d',
+            '#2f5e4e',
+            '#c2410c',
+            '#475569',
+            '#78716c',
+            '#a8a29e',
         ];
         const bgColors = colors.length ? colors : defaultColors;
 
