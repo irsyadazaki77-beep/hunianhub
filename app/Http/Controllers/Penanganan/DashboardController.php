@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Http\Controllers\Penanganan;
+
+use App\Http\Controllers\Controller;
+use App\Models\RiwayatPenanganan;
+use App\Models\TagihanIuran;
+use App\Models\TiketLaporan;
+use App\Models\Unit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
+
+class DashboardController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $baseQuery = TiketLaporan::query()
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id));
+
+        $stats = [
+            'total' => (clone $baseQuery)->count(),
+            'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
+            'proses' => (clone $baseQuery)->where('status', 'proses')->count(),
+            'selesai' => (clone $baseQuery)->where('status', 'selesai')->count(),
+            'bulan_ini' => (clone $baseQuery)
+                ->whereYear('created_at', now()->year)
+                ->whereMonth('created_at', now()->month)
+                ->count(),
+        ];
+
+        $rataRataWaktu = $this->hitungRataRataWaktuSelesai($user->role === 'admin' ? null : $user->id);
+
+        $tiketTerbaru = (clone $baseQuery)
+            ->with(['user', 'unit'])
+            ->withCount('riwayatPenanganans')
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        $units = Unit::query()->orderBy('nama_unit')->get();
+
+        $kategoriCounts = (clone $baseQuery)
+            ->selectRaw('kategori, count(*) as total')
+            ->groupBy('kategori')
+            ->pluck('total', 'kategori');
+
+        $chartKategori = [
+            'labels' => ['Air', 'Listrik', 'Wi-Fi', 'Kebersihan', 'Lainnya'],
+            'values' => [
+                (int) ($kategoriCounts['air'] ?? 0),
+                (int) ($kategoriCounts['listrik'] ?? 0),
+                (int) ($kategoriCounts['wifi'] ?? 0),
+                (int) ($kategoriCounts['kebersihan'] ?? 0),
+                (int) ($kategoriCounts['lainnya'] ?? 0),
+            ],
+        ];
+
+        $chartStatus = [
+            'labels' => ['Pending', 'Diproses', 'Selesai'],
+            'values' => [
+                $stats['pending'],
+                $stats['proses'],
+                $stats['selesai'],
+            ],
+        ];
+
+        if ($user->role === 'admin') {
+            $ringkasanHunian = [
+                'unit_terisi' => Unit::where('status', 'terisi')->count(),
+                'unit_kosong' => Unit::where('status', 'kosong')->count(),
+                'tagihan_menunggu' => TagihanIuran::where('status', 'menunggu_verifikasi')->count(),
+                'tagihan_belum' => TagihanIuran::where('status', 'belum_bayar')->count(),
+            ];
+        } else {
+            $ringkasanHunian = [
+                'unit' => $user->unit,
+                'tagihan_belum' => TagihanIuran::where('user_id', $user->id)
+                    ->where('status', '!=', 'lunas')
+                    ->count(),
+            ];
+        }
+
+        return view('penanganan.dashboard', compact(
+            'stats',
+            'rataRataWaktu',
+            'tiketTerbaru',
+            'units',
+            'chartKategori',
+            'chartStatus',
+            'ringkasanHunian'
+        ));
+    }
+
+    public function tiketData(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $query = TiketLaporan::query()
+            ->with(['user', 'unit'])
+            ->withCount('riwayatPenanganans')
+            ->select('tiket_laporans.*')
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
+            ->when($request->filled('status'), fn ($q) => $q->where('tiket_laporans.status', $request->string('status')))
+            ->when($request->filled('kategori'), fn ($q) => $q->where('tiket_laporans.kategori', $request->string('kategori')))
+            ->when($request->filled('unit_id'), fn ($q) => $q->where('tiket_laporans.unit_id', $request->integer('unit_id')))
+            ->when($request->filled('tanggal_mulai'), fn ($q) => $q->whereDate('tiket_laporans.created_at', '>=', $request->string('tanggal_mulai')))
+            ->when($request->filled('tanggal_selesai'), fn ($q) => $q->whereDate('tiket_laporans.created_at', '<=', $request->string('tanggal_selesai')));
+
+        return DataTables::eloquent($query)
+            ->addIndexColumn()
+            ->addColumn('pelapor', fn (TiketLaporan $tiket) => e($tiket->user?->name ?? '-'))
+            ->addColumn('unit_nama', fn (TiketLaporan $tiket) => e($tiket->unit?->nama_unit ?? '-'))
+            ->editColumn('kategori', fn (TiketLaporan $tiket) => '<span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">'.e($tiket->kategori).'</span>')
+            ->editColumn('status', fn (TiketLaporan $tiket) => $this->badgeStatus($tiket->status))
+            ->editColumn('created_at', fn (TiketLaporan $tiket) => $tiket->created_at?->format('d M Y H:i') ?? '-')
+            ->addColumn('aksi', function (TiketLaporan $tiket) {
+                $detailUrl = route('penanganan.tiket.show', $tiket);
+
+                return '<a href="'.$detailUrl.'" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Tracking &amp; Proses</a>';
+            })
+            ->rawColumns(['kategori', 'status', 'aksi'])
+            ->toJson();
+    }
+
+    private function hitungRataRataWaktuSelesai(?int $userId): string
+    {
+        $tiketSelesai = TiketLaporan::query()
+            ->where('status', 'selesai')
+            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
+            ->with(['riwayatPenanganans' => fn ($q) => $q->where('status_update', 'selesai')->latest()])
+            ->get();
+
+        if ($tiketSelesai->isEmpty()) {
+            return 'Belum ada';
+        }
+
+        $totalMenit = 0;
+        $jumlah = 0;
+
+        foreach ($tiketSelesai as $tiket) {
+            /** @var RiwayatPenanganan|null $riwayatSelesai */
+            $riwayatSelesai = $tiket->riwayatPenanganans->first();
+            $waktuSelesai = $riwayatSelesai?->created_at ?? $tiket->updated_at;
+
+            if ($tiket->created_at && $waktuSelesai) {
+                $totalMenit += max(0, $tiket->created_at->diffInMinutes($waktuSelesai));
+                $jumlah++;
+            }
+        }
+
+        if ($jumlah === 0) {
+            return 'Belum ada';
+        }
+
+        $rataMenit = (int) round($totalMenit / $jumlah);
+        if ($rataMenit < 60) {
+            return $rataMenit.' menit';
+        }
+
+        $jam = intdiv($rataMenit, 60);
+        if ($jam < 24) {
+            $sisaMenit = $rataMenit % 60;
+
+            return $sisaMenit > 0 ? "{$jam} jam {$sisaMenit} mnt" : "{$jam} jam";
+        }
+
+        $hari = intdiv($jam, 24);
+        $sisaJam = $jam % 24;
+
+        return $sisaJam > 0 ? "{$hari} hari {$sisaJam} jam" : "{$hari} hari";
+    }
+
+    private function badgeStatus(string $status): string
+    {
+        return match ($status) {
+            'pending' => '<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Pending</span>',
+            'proses' => '<span class="badge bg-info text-dark"><i class="bi bi-gear-wide-connected me-1"></i>Diproses</span>',
+            'selesai' => '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Selesai</span>',
+            default => '<span class="badge bg-secondary">'.e($status).'</span>',
+        };
+    }
+}
