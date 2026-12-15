@@ -1,2 +1,65 @@
-// Bootstrap
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+// Override Bootstrap primary/success tokens before import
+$font-family-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+$primary: #0f766e;
+$success: #0d9488;
+$dark: #0f172a;
+$body-bg: #f8fafc;
+
 @import 'bootstrap/scss/bootstrap';
+
+body {
+    font-family: $font-family-sans-serif;
+    color: #1e293b;
+}
+
+.portal-hero {
+    background-color: #0f172a;
+    background-image: radial-gradient(circle at 85% 20%, rgba(13, 148, 136, 0.25) 0%, transparent 50%),
+                      radial-gradient(circle at 15% 80%, rgba(15, 118, 110, 0.18) 0%, transparent 45%);
+}
+
+.card-subtle {
+    border: 1px solid #e2e8f0;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    &:hover {
+        border-color: #99f6e4;
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.06) !important;
+    }
+}
+
+.sidebar-nav {
+    min-height: 100vh;
+    width: 260px;
+    background: #0f172a;
+    color: #cbd5e1;
+    flex-shrink: 0;
+}
+
+.sidebar-nav .nav-link {
+    color: #94a3b8;
+    border-radius: 0.5rem;
+    padding: 0.65rem 0.9rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-nav .nav-link:hover,
+.sidebar-nav .nav-link.active {
+    background-color: rgba(13, 148, 136, 0.2);
+    color: #ffffff;
+}
+
+.auth-split-panel {
+    background-color: #0f172a;
+    background-image: radial-gradient(circle at 80% 25%, rgba(13, 148, 136, 0.3) 0%, transparent 55%);
+}
+
+@media (max-width: 991.98px) {
+    .sidebar-nav {
+        width: 100%;
+        min-height: auto;
+    }
+}
