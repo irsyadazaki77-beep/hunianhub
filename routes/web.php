@@ -68,3 +68,4 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/tickets.php';
 require __DIR__.'/penanganan.php';
+require __DIR__.'/tagihan.php';

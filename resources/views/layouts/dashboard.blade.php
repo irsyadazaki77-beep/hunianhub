@@ -39,18 +39,18 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="#" class="nav-link disabled opacity-50" title="Dikerjakan di branch daniel-tiket-laporan">
-                        <i class="bi bi-wrench-adjustable me-2"></i>Tiket Laporan <small class="badge bg-secondary ms-1">Soon</small>
+                    <a href="{{ route('tickets.index') }}" class="nav-link {{ request()->routeIs('tickets.*') ? 'active' : '' }}">
+                        <i class="bi bi-wrench-adjustable me-2"></i>Tiket Laporan
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="#" class="nav-link disabled opacity-50" title="Dikerjakan di branch nabil-penanganan-tracking">
-                        <i class="bi bi-list-check me-2"></i>Tracking Penanganan <small class="badge bg-secondary ms-1">Soon</small>
+                    <a href="{{ route('penanganan.dashboard') }}" class="nav-link {{ request()->routeIs('penanganan.*') ? 'active' : '' }}">
+                        <i class="bi bi-list-check me-2"></i>Tracking Penanganan
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="#" class="nav-link disabled opacity-50" title="Dikerjakan di branch deva-tagihan-pdf">
-                        <i class="bi bi-receipt me-2"></i>Tagihan &amp; Iuran <small class="badge bg-secondary ms-1">Soon</small>
+                    <a href="{{ route('tagihan.index') }}" class="nav-link {{ request()->routeIs('tagihan.*') ? 'active' : '' }}">
+                        <i class="bi bi-receipt me-2"></i>Tagihan &amp; Iuran
                     </a>
                 </li>
             </ul>
