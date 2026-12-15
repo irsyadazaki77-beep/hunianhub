@@ -9,11 +9,11 @@
             <div class="col-lg-7">
                 <div class="d-inline-flex align-items-center gap-2 border border-secondary rounded-pill px-3 py-1 small text-light mb-3">
                     <span class="bg-success rounded-circle d-inline-block" style="width: 8px; height: 8px;"></span>
-                    <span>SDG 11 &middot; Sistem Layanan Penghuni &amp; Permukiman</span>
+                    <span>SDG 11 &middot; Permendagri No. 74 Tahun 2022</span>
                 </div>
-                <h1 class="display-6 fw-bold mb-3">Portal Transparansi Fasilitas &amp; Administrasi Hunian</h1>
-                <p class="text-white-50 mb-4" style="max-width: 560px;">
-                    Akses satu pintu untuk penghuni dan pengelola: pantau status perbaikan fasilitas, cek ketersediaan unit, dan kelola iuran bulanan secara terstruktur.
+                <h1 class="display-6 fw-bold mb-3">Portal Pendataan Penduduk Nonpermanen &amp; Layanan Hunian</h1>
+                <p class="text-white-50 mb-4" style="max-width: 580px;">
+                    Digitalisasi wajib lapor RT/RW 1x24 jam bagi penghuni kos dan kontrakan, terintegrasi dengan pelaporan kerusakan fasilitas serta administrasi tagihan iuran dalam satu platform.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     @auth
@@ -24,8 +24,8 @@
                         <a href="{{ route('login') }}" class="btn btn-primary fw-semibold px-4 py-2">
                             <i class="bi bi-box-arrow-in-right me-2"></i>Masuk Akun
                         </a>
-                        <a href="#unit-tersedia" class="btn btn-outline-light px-4 py-2">
-                            Lihat Unit Tersedia
+                        <a href="{{ route('register') }}" class="btn btn-outline-light px-4 py-2">
+                            Lapor Diri Penghuni Baru
                         </a>
                     @endauth
                 </div>
@@ -53,16 +53,56 @@
                             </div>
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-warning tabular-nums">{{ $stats['tiket_aktif'] }}</div>
-                                    <div class="small text-white-50">Laporan Aktif</div>
+                                    <div class="fs-3 fw-bold text-success tabular-nums">{{ $stats['tercatat_rt'] }}</div>
+                                    <div class="small text-white-50">Tercatat RT/RW</div>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-success tabular-nums">{{ $stats['tiket_selesai'] }}</div>
+                                    <div class="fs-3 fw-bold text-warning tabular-nums">{{ $stats['tiket_selesai'] }}</div>
                                     <div class="small text-white-50">Laporan Tuntas</div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Landasan & Tujuan Sistem -->
+<section class="bg-white border-bottom py-5">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-4">
+                <span class="badge bg-primary-subtle text-primary fw-semibold mb-2">Mengapa HunianHub Dibuat?</span>
+                <h4 class="fw-bold mb-2">Tertib Administrasi Nonpermanen &amp; Hunian Layak</h4>
+                <p class="text-muted small mb-0">
+                    Mengacu pada <strong>Permendagri No. 74 Tahun 2022</strong> (aturan wajib lapor 1x24 jam bagi mahasiswa kos &amp; pendatang) serta mendukung <strong>SDG 11</strong> untuk permukiman yang aman dan responsif.
+                </p>
+            </div>
+            <div class="col-lg-8">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="saas-card p-3 h-100">
+                            <div class="text-primary mb-2"><i class="bi bi-person-vcard fs-4"></i></div>
+                            <h6 class="fw-bold mb-1">Lapor Diri RT/RW 1x24 Jam</h6>
+                            <p class="text-muted small mb-0">Menggantikan fotokopi KTP kertas dengan pendataan digital NIK, asal daerah, dan kontak darurat yang siap direkap ke RT/RW.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="saas-card p-3 h-100">
+                            <div class="text-primary mb-2"><i class="bi bi-wrench-adjustable fs-4"></i></div>
+                            <h6 class="fw-bold mb-1">Pelaporan &amp; Tracking Fasilitas</h6>
+                            <p class="text-muted small mb-0">Laporan kerusakan air, listrik, atau Wi-Fi tercatat rapi beserta foto bukti dan riwayat penanganannya.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="saas-card p-3 h-100">
+                            <div class="text-primary mb-2"><i class="bi bi-receipt fs-4"></i></div>
+                            <h6 class="fw-bold mb-1">Iuran &amp; Kuitansi PDF</h6>
+                            <p class="text-muted small mb-0">Penghuni dapat mengunggah bukti transfer iuran dan mengunduh kuitansi PDF resmi setelah diverifikasi pengelola.</p>
                         </div>
                     </div>
                 </div>
@@ -78,7 +118,7 @@
             <div class="col-lg-7">
                 <div class="mb-3">
                     <h4 class="fw-bold mb-1">Unit / Kamar Tersedia</h4>
-                    <p class="text-muted small mb-0">Pilih unit kosong untuk langsung mendaftar sebagai penghuni.</p>
+                    <p class="text-muted small mb-0">Pilih unit kosong untuk mendaftar sekaligus melapor diri sebagai penghuni nonpermanen.</p>
                 </div>
 
                 <div class="row g-3">
@@ -98,7 +138,7 @@
                                     </div>
                                     @guest
                                         <a href="{{ route('register', ['unit_id' => $unit->id]) }}" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
-                                            Daftar di Unit Ini
+                                            Daftar &amp; Lapor Diri
                                         </a>
                                     @endguest
                                 </div>

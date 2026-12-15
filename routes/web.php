@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UnitController;
 use App\Models\TagihanIuran;
@@ -14,6 +15,7 @@ Route::get('/', function () {
         'units' => Unit::count(),
         'units_kosong' => Unit::where('status', 'kosong')->count(),
         'penghuni' => User::where('role', 'penghuni')->count(),
+        'tercatat_rt' => User::where('role', 'penghuni')->where('status_lapor_rt', 'tercatat_rt')->count(),
         'tiket_total' => TiketLaporan::count(),
         'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
         'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
@@ -74,6 +76,10 @@ Route::middleware('auth')->group(function () {
         })->name('admin.dashboard');
 
         Route::resource('units', UnitController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+
+        Route::get('/penghuni', [PenghuniController::class, 'index'])->name('admin.penghuni.index');
+        Route::patch('/penghuni/{user}/verifikasi-rt', [PenghuniController::class, 'verifikasiRt'])->name('admin.penghuni.verifikasi');
+        Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
     });
 
     Route::middleware('role:penghuni')->prefix('penghuni')->group(function () {

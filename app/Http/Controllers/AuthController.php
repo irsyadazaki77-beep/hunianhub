@@ -27,8 +27,11 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
+            $request->session()->forget('url.intended');
 
-            return redirect()->intended(route('dashboard'));
+            return redirect()->route(
+                Auth::user()->role === 'admin' ? 'admin.dashboard' : 'penghuni.dashboard'
+            );
         }
 
         return back()->withErrors([
@@ -50,16 +53,23 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'no_hp' => ['nullable', 'string', 'max:20'],
+            'nik' => ['nullable', 'digits:16'],
+            'asal_daerah' => ['nullable', 'string', 'max:100'],
+            'status_penghuni' => ['nullable', 'in:mahasiswa,pekerja,lainnya'],
+            'kontak_darurat' => ['nullable', 'string', 'max:50'],
             'unit_id' => [
                 'nullable',
                 Rule::exists('units', 'id')->where('status', 'kosong'),
             ],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ], [
+            'nik.digits' => 'NIK harus tepat 16 digit angka.',
             'unit_id.exists' => 'Unit yang dipilih sudah terisi atau tidak tersedia.',
         ]);
 
-        $user = DB::transaction(function () use ($validated) {
+        $sudahLapor = ! empty($validated['nik']) && ! empty($validated['asal_daerah']);
+
+        $user = DB::transaction(function () use ($validated, $sudahLapor) {
             if (! empty($validated['unit_id'])) {
                 $unit = Unit::query()->lockForUpdate()->find($validated['unit_id']);
                 abort_if(! $unit || $unit->status !== 'kosong', 422, 'Unit yang dipilih sudah terisi.');
@@ -70,6 +80,11 @@ class AuthController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'no_hp' => $validated['no_hp'] ?? null,
+                'nik' => $validated['nik'] ?? null,
+                'asal_daerah' => $validated['asal_daerah'] ?? null,
+                'status_penghuni' => $validated['status_penghuni'] ?? null,
+                'kontak_darurat' => $validated['kontak_darurat'] ?? null,
+                'status_lapor_rt' => $sudahLapor ? 'menunggu_verifikasi' : 'belum_lapor',
                 'unit_id' => $validated['unit_id'] ?? null,
                 'role' => 'penghuni',
                 'password' => $validated['password'],

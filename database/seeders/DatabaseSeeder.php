@@ -51,6 +51,11 @@ class DatabaseSeeder extends Seeder
             'name' => 'Budi Santoso',
             'email' => 'budi@hunianhub.test',
             'no_hp' => '081298765432',
+            'nik' => '3573011205030001',
+            'asal_daerah' => 'Malang, Jawa Timur',
+            'status_penghuni' => 'mahasiswa',
+            'kontak_darurat' => '081233445566 (Orang Tua)',
+            'status_lapor_rt' => 'menunggu_verifikasi',
             'role' => 'penghuni',
         ]);
 
@@ -59,6 +64,11 @@ class DatabaseSeeder extends Seeder
             'name' => 'Siti Rahma',
             'email' => 'siti@hunianhub.test',
             'no_hp' => '081355556666',
+            'nik' => '3404075508040002',
+            'asal_daerah' => 'Sleman, DI Yogyakarta',
+            'status_penghuni' => 'mahasiswa',
+            'kontak_darurat' => '081377889900 (Wali)',
+            'status_lapor_rt' => 'tercatat_rt',
             'role' => 'penghuni',
         ]);
 

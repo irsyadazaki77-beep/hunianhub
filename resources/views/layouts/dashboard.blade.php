@@ -39,6 +39,12 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a href="{{ route('admin.penghuni.index') }}" class="nav-link {{ request()->routeIs('admin.penghuni.*') ? 'active' : '' }}">
+                            <i class="bi bi-person-vcard"></i>
+                            <span>Penduduk Nonpermanen</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="{{ route('penanganan.dashboard') }}" class="nav-link {{ request()->routeIs('penanganan.dashboard', 'penanganan.tiket.*') ? 'active' : '' }}">
                             <i class="bi bi-activity"></i>
                             <span>Tracking Laporan</span>
