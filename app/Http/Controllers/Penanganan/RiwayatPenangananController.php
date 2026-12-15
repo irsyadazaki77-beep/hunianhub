@@ -205,15 +205,28 @@ class RiwayatPenangananController extends Controller
     {
         $this->ensureAdmin($request);
 
+        $tiketId = $riwayat->tiket_laporan_id;
+
         if ($riwayat->foto_hasil) {
             Storage::disk('public')->delete($riwayat->foto_hasil);
         }
 
-        $riwayat->delete();
+        DB::transaction(function () use ($riwayat, $tiketId) {
+            $riwayat->delete();
+
+            $latestStatus = RiwayatPenanganan::query()
+                ->where('tiket_laporan_id', $tiketId)
+                ->latest('id')
+                ->value('status_update') ?? 'pending';
+
+            TiketLaporan::query()
+                ->whereKey($tiketId)
+                ->update(['status' => $latestStatus]);
+        });
 
         return redirect()
             ->route('penanganan.riwayat.index')
-            ->with('success', 'Riwayat penanganan berhasil dihapus.');
+            ->with('success', 'Riwayat penanganan berhasil dihapus dan status tiket disinkronkan.');
     }
 
     private function ensureAdmin(Request $request): void

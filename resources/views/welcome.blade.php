@@ -13,7 +13,7 @@
                 </div>
                 <h1 class="display-6 fw-bold mb-3">Portal Transparansi Fasilitas &amp; Administrasi Hunian</h1>
                 <p class="text-white-50 mb-4" style="max-width: 560px;">
-                    Akses satu pintu untuk penghuni dan pengelola: pantau status perbaikan fasilitas, cek ketersediaan unit, dan kelola iuran bulanan tanpa tenggelam di grup chat.
+                    Akses satu pintu untuk penghuni dan pengelola: pantau status perbaikan fasilitas, cek ketersediaan unit, dan kelola iuran bulanan secara terstruktur.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     @auth
@@ -35,32 +35,32 @@
                 <div class="card bg-dark border border-secondary text-white rounded-4 shadow-lg">
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="small fw-semibold text-uppercase text-white-50">Status Lingkungan Saat Ini</span>
+                            <span class="small fw-semibold text-uppercase text-white-50">Statistik Lingkungan Saat Ini</span>
                             <span class="badge bg-primary">Live</span>
                         </div>
                         <div class="row g-3">
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold">{{ $stats['units'] }}</div>
+                                    <div class="fs-3 fw-bold tabular-nums">{{ $stats['units'] }}</div>
                                     <div class="small text-white-50">Total Unit</div>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-info">{{ $stats['units_kosong'] }}</div>
+                                    <div class="fs-3 fw-bold text-info tabular-nums">{{ $stats['units_kosong'] }}</div>
                                     <div class="small text-white-50">Unit Kosong</div>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-warning">{{ $stats['tiket_aktif'] }}</div>
-                                    <div class="small text-white-50">Kendala Diproses</div>
+                                    <div class="fs-3 fw-bold text-warning tabular-nums">{{ $stats['tiket_aktif'] }}</div>
+                                    <div class="small text-white-50">Laporan Aktif</div>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-success">{{ $stats['penghuni'] }}</div>
-                                    <div class="small text-white-50">Penghuni Aktif</div>
+                                    <div class="fs-3 fw-bold text-success tabular-nums">{{ $stats['tiket_selesai'] }}</div>
+                                    <div class="small text-white-50">Laporan Tuntas</div>
                                 </div>
                             </div>
                         </div>
@@ -76,11 +76,9 @@
         <div class="row g-4">
             <!-- Kolom Kiri: Unit Tersedia -->
             <div class="col-lg-7">
-                <div class="d-flex justify-content-between align-items-end mb-3">
-                    <div>
-                        <h4 class="fw-bold mb-1">Unit / Kamar Tersedia</h4>
-                        <p class="text-muted small mb-0">Pilih unit kosong untuk langsung mendaftar sebagai penghuni.</p>
-                    </div>
+                <div class="mb-3">
+                    <h4 class="fw-bold mb-1">Unit / Kamar Tersedia</h4>
+                    <p class="text-muted small mb-0">Pilih unit kosong untuk langsung mendaftar sebagai penghuni.</p>
                 </div>
 
                 <div class="row g-3">
@@ -117,39 +115,34 @@
                 </div>
             </div>
 
-            <!-- Kolom Kanan: Papan Transparansi Fasilitas -->
+            <!-- Kolom Kanan: Ringkasan Layanan (Agregat Publik, Tanpa Data Sensitif Kamar) -->
             <div class="col-lg-5">
                 <div class="mb-3">
-                    <h4 class="fw-bold mb-1">Papan Status Fasilitas</h4>
-                    <p class="text-muted small mb-0">Transparansi tindak lanjut laporan kendala di lingkungan hunian.</p>
+                    <h4 class="fw-bold mb-1">Ringkasan Penanganan Fasilitas</h4>
+                    <p class="text-muted small mb-0">Rekap agregat laporan fasilitas yang masuk dan diselesaikan pengelola.</p>
                 </div>
 
-                <div class="card border bg-white rounded-3 shadow-sm">
-                    <div class="list-group list-group-flush rounded-3">
-                        @forelse ($recentPublicTikets as $tiket)
-                            <div class="list-group-item p-3">
-                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                                    <span class="fw-semibold small">{{ $tiket->judul }}</span>
-                                    @php
-                                        $badge = match($tiket->status) {
-                                            'pending' => 'bg-warning text-dark',
-                                            'proses' => 'bg-info text-dark',
-                                            'selesai' => 'bg-success',
-                                            default => 'bg-secondary',
-                                        };
-                                    @endphp
-                                    <span class="badge {{ $badge }} text-uppercase">{{ $tiket->status }}</span>
-                                </div>
-                                <div class="text-muted small d-flex justify-content-between">
-                                    <span><i class="bi bi-geo-alt me-1"></i>{{ $tiket->unit->nama_unit ?? 'Umum' }} &middot; {{ ucfirst($tiket->kategori) }}</span>
-                                    <span>{{ $tiket->created_at->diffForHumans() }}</span>
-                                </div>
+                <div class="saas-card p-4">
+                    @php
+                        $totalLaporan = max($stats['tiket_total'], 1);
+                        $pctTuntas = round(($stats['tiket_selesai'] / $totalLaporan) * 100);
+                    @endphp
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold">Tingkat Penyelesaian Laporan</span>
+                        <span class="fw-bold text-primary tabular-nums">{{ $pctTuntas }}%</span>
+                    </div>
+                    <div class="progress mb-4" style="height: 8px; border-radius: 999px;">
+                        <div class="progress-bar bg-primary" style="width: {{ $pctTuntas }}%"></div>
+                    </div>
+
+                    <div class="small fw-semibold text-muted text-uppercase mb-2">Sebaran Kategori Kendala</div>
+                    <div class="list-group list-group-flush">
+                        @foreach (['air' => 'Air & Sanitasi', 'listrik' => 'Listrik', 'wifi' => 'Wi-Fi & Jaringan', 'kebersihan' => 'Kebersihan', 'lainnya' => 'Lainnya'] as $key => $label)
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center small">
+                                <span>{{ $label }}</span>
+                                <span class="badge bg-light text-dark border tabular-nums">{{ (int) ($kategoriStats[$key] ?? 0) }} laporan</span>
                             </div>
-                        @empty
-                            <div class="list-group-item p-4 text-center text-muted small">
-                                Belum ada laporan fasilitas yang tercatat.
-                            </div>
-                        @endforelse
+                        @endforeach
                     </div>
                 </div>
             </div>

@@ -10,7 +10,7 @@
 </head>
 <body>
     <div class="d-flex flex-column flex-lg-row min-vh-100">
-        <!-- Light Minimalist Sidebar -->
+        <!-- Role-Aware Warm Stone Sidebar -->
         <aside class="sidebar-light d-flex flex-column p-3">
             <a href="{{ route('home') }}" class="d-flex align-items-center gap-2 text-dark text-decoration-none fw-bold fs-5 mb-4 px-2">
                 <span class="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary text-white" style="width: 32px; height: 32px;">
@@ -19,45 +19,71 @@
                 <span>HunianHub</span>
             </a>
 
-            <div class="sidebar-label">Utama</div>
-            <ul class="nav flex-column gap-1 mb-3">
-                <li class="nav-item">
-                    <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                        <i class="bi bi-grid-1x2"></i>
-                        <span>Dashboard</span>
-                    </a>
-                </li>
-            </ul>
+            @if (Auth::user()?->role === 'admin')
+                <div class="sidebar-label">Panel Pengelola</div>
+                <ul class="nav flex-column gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard', 'dashboard') ? 'active' : '' }}">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard Admin</span>
+                        </a>
+                    </li>
+                </ul>
 
-            <div class="sidebar-label">Operasional</div>
-            <ul class="nav flex-column gap-1 mb-3">
-                @if (Auth::user()?->role === 'admin')
+                <div class="sidebar-label">Operasional</div>
+                <ul class="nav flex-column gap-1 mb-3">
                     <li class="nav-item">
                         <a href="{{ route('units.index') }}" class="nav-link {{ request()->routeIs('units.*') ? 'active' : '' }}">
                             <i class="bi bi-building"></i>
                             <span>Unit &amp; Kamar</span>
                         </a>
                     </li>
-                @endif
-                <li class="nav-item">
-                    <a href="{{ route('tickets.index') }}" class="nav-link {{ request()->routeIs('tickets.*') ? 'active' : '' }}">
-                        <i class="bi bi-ticket-detailed"></i>
-                        <span>Tiket Laporan</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{{ route('penanganan.dashboard') }}" class="nav-link {{ request()->routeIs('penanganan.*') ? 'active' : '' }}">
-                        <i class="bi bi-activity"></i>
-                        <span>Tracking</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{{ route('tagihan.index') }}" class="nav-link {{ request()->routeIs('tagihan.*') ? 'active' : '' }}">
-                        <i class="bi bi-receipt"></i>
-                        <span>Tagihan &amp; Iuran</span>
-                    </a>
-                </li>
-            </ul>
+                    <li class="nav-item">
+                        <a href="{{ route('penanganan.dashboard') }}" class="nav-link {{ request()->routeIs('penanganan.dashboard', 'penanganan.tiket.*') ? 'active' : '' }}">
+                            <i class="bi bi-activity"></i>
+                            <span>Tracking Laporan</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('penanganan.riwayat.index') }}" class="nav-link {{ request()->routeIs('penanganan.riwayat.*') ? 'active' : '' }}">
+                            <i class="bi bi-clipboard2-check"></i>
+                            <span>Riwayat Penanganan</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('tagihan.index') }}" class="nav-link {{ request()->routeIs('tagihan.*') ? 'active' : '' }}">
+                            <i class="bi bi-receipt"></i>
+                            <span>Kelola Tagihan</span>
+                        </a>
+                    </li>
+                </ul>
+            @else
+                <div class="sidebar-label">Portal Penghuni</div>
+                <ul class="nav flex-column gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ route('penghuni.dashboard') }}" class="nav-link {{ request()->routeIs('penghuni.dashboard', 'dashboard') ? 'active' : '' }}">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard Saya</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="sidebar-label">Layanan Saya</div>
+                <ul class="nav flex-column gap-1 mb-3">
+                    <li class="nav-item">
+                        <a href="{{ route('tickets.index') }}" class="nav-link {{ request()->routeIs('tickets.*', 'penanganan.tiket.*') ? 'active' : '' }}">
+                            <i class="bi bi-ticket-detailed"></i>
+                            <span>Laporan Saya</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('tagihan.index') }}" class="nav-link {{ request()->routeIs('tagihan.*') ? 'active' : '' }}">
+                            <i class="bi bi-receipt"></i>
+                            <span>Tagihan &amp; Kuitansi</span>
+                        </a>
+                    </li>
+                </ul>
+            @endif
 
             <div class="sidebar-label">Akun</div>
             <ul class="nav flex-column gap-1 mb-auto">

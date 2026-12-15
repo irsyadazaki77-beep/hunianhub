@@ -231,6 +231,8 @@ class TagihanIuranController extends Controller
      */
     public function uploadBukti(UploadBuktiBayarRequest $request, TagihanIuran $tagihan): RedirectResponse
     {
+        abort_unless($request->user()?->role === 'penghuni', 403, 'Hanya penghuni yang dapat mengunggah bukti pembayaran.');
+
         if ($tagihan->status === 'lunas') {
             return back()->with('error', 'Tagihan ini sudah lunas dan tidak dapat diubah.');
         }

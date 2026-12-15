@@ -70,6 +70,11 @@ class UnitController extends Controller
     {
         abort_unless(Auth::user()->role === 'admin', 403);
 
+        if ($unit->users()->exists() || $unit->tiketLaporans()->exists() || $unit->tagihanIurans()->exists()) {
+            return redirect()->route('units.index')
+                ->with('error', 'Unit tidak dapat dihapus karena masih memiliki data penghuni, laporan, atau tagihan.');
+        }
+
         $unit->delete();
 
         return redirect()->route('units.index')->with('success', 'Unit berhasil dihapus.');

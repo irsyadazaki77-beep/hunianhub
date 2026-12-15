@@ -91,7 +91,11 @@ class TicketController extends Controller
     {
         $this->checkViewAccess($request, $ticket);
 
-        $ticket->load(['user', 'unit']);
+        $ticket->load([
+            'user',
+            'unit',
+            'riwayatPenanganans' => fn ($q) => $q->with('admin')->latest(),
+        ]);
 
         return view('tickets.show', compact('ticket'));
     }

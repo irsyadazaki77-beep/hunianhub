@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -48,22 +50,31 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'no_hp' => ['nullable', 'string', 'max:20'],
-            'unit_id' => ['nullable', 'exists:units,id'],
+            'unit_id' => [
+                'nullable',
+                Rule::exists('units', 'id')->where('status', 'kosong'),
+            ],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ], [
+            'unit_id.exists' => 'Unit yang dipilih sudah terisi atau tidak tersedia.',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'no_hp' => $validated['no_hp'] ?? null,
-            'unit_id' => $validated['unit_id'] ?? null,
-            'role' => 'penghuni',
-            'password' => $validated['password'],
-        ]);
+        $user = DB::transaction(function () use ($validated) {
+            if (! empty($validated['unit_id'])) {
+                $unit = Unit::query()->lockForUpdate()->find($validated['unit_id']);
+                abort_if(! $unit || $unit->status !== 'kosong', 422, 'Unit yang dipilih sudah terisi.');
+                $unit->update(['status' => 'terisi']);
+            }
 
-        if (! empty($validated['unit_id'])) {
-            Unit::whereKey($validated['unit_id'])->update(['status' => 'terisi']);
-        }
+            return User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'no_hp' => $validated['no_hp'] ?? null,
+                'unit_id' => $validated['unit_id'] ?? null,
+                'role' => 'penghuni',
+                'password' => $validated['password'],
+            ]);
+        });
 
         Auth::login($user);
 

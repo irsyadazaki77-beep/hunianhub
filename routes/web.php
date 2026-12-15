@@ -14,14 +14,18 @@ Route::get('/', function () {
         'units' => Unit::count(),
         'units_kosong' => Unit::where('status', 'kosong')->count(),
         'penghuni' => User::where('role', 'penghuni')->count(),
+        'tiket_total' => TiketLaporan::count(),
         'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
         'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
     ];
 
     $availableUnits = Unit::where('status', 'kosong')->orderBy('nama_unit')->take(6)->get();
-    $recentPublicTikets = TiketLaporan::with('unit')->latest()->take(4)->get();
 
-    return view('welcome', compact('stats', 'availableUnits', 'recentPublicTikets'));
+    $kategoriStats = TiketLaporan::selectRaw('kategori, count(*) as total')
+        ->groupBy('kategori')
+        ->pluck('total', 'kategori');
+
+    return view('welcome', compact('stats', 'availableUnits', 'kategoriStats'));
 })->name('home');
 
 Route::middleware('guest')->group(function () {
@@ -33,46 +37,67 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
-        $user = auth()->user();
-        $isAdmin = $user->role === 'admin';
-
-        $tiketBase = TiketLaporan::query()
-            ->when(! $isAdmin, fn ($q) => $q->where('user_id', $user->id));
-
-        $tagihanBase = TagihanIuran::query()
-            ->when(! $isAdmin, fn ($q) => $q->where('user_id', $user->id));
-
-        $stats = [
-            'units' => $isAdmin ? Unit::count() : ($user->unit_id ? 1 : 0),
-            'units_terisi' => $isAdmin ? Unit::where('status', 'terisi')->count() : ($user->unit_id ? 1 : 0),
-            'tiket' => (clone $tiketBase)->count(),
-            'tiket_aktif' => (clone $tiketBase)->whereIn('status', ['pending', 'proses'])->count(),
-            'tiket_pending' => (clone $tiketBase)->where('status', 'pending')->count(),
-            'tiket_proses' => (clone $tiketBase)->where('status', 'proses')->count(),
-            'tiket_selesai' => (clone $tiketBase)->where('status', 'selesai')->count(),
-            'iuran_lunas' => (clone $tagihanBase)->where('status', 'lunas')->count(),
-            'iuran_belum' => (clone $tagihanBase)->where('status', '!=', 'lunas')->count(),
-        ];
-
-        $byKategori = (clone $tiketBase)
-            ->selectRaw('kategori, count(*) as total')
-            ->groupBy('kategori')
-            ->pluck('total', 'kategori');
-
-        $chartLabels = $byKategori->keys()->map(fn ($k) => strtoupper($k))->values();
-        $chartValues = $byKategori->values();
-
-        if ($chartLabels->isEmpty()) {
-            $chartLabels = collect(['Belum ada data']);
-            $chartValues = collect([0]);
-        }
-
-        $recentTikets = (clone $tiketBase)->with('unit')->latest()->take(5)->get();
-
-        return view('dashboard', compact('stats', 'chartLabels', 'chartValues', 'recentTikets'));
+        return auth()->user()->role === 'admin'
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('penghuni.dashboard');
     })->name('dashboard');
 
-    Route::resource('units', UnitController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/dashboard', function () {
+            $stats = [
+                'units' => Unit::count(),
+                'units_terisi' => Unit::where('status', 'terisi')->count(),
+                'tiket' => TiketLaporan::count(),
+                'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
+                'tiket_pending' => TiketLaporan::where('status', 'pending')->count(),
+                'tiket_proses' => TiketLaporan::where('status', 'proses')->count(),
+                'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
+                'iuran_lunas' => TagihanIuran::where('status', 'lunas')->count(),
+                'iuran_menunggu' => TagihanIuran::where('status', 'menunggu_verifikasi')->count(),
+            ];
+
+            $byKategori = TiketLaporan::selectRaw('kategori, count(*) as total')
+                ->groupBy('kategori')
+                ->pluck('total', 'kategori');
+
+            $chartLabels = $byKategori->keys()->map(fn ($k) => strtoupper($k))->values();
+            $chartValues = $byKategori->values();
+
+            if ($chartLabels->isEmpty()) {
+                $chartLabels = collect(['Belum ada data']);
+                $chartValues = collect([0]);
+            }
+
+            $recentTikets = TiketLaporan::with(['unit', 'user'])->latest()->take(5)->get();
+
+            return view('admin.dashboard', compact('stats', 'chartLabels', 'chartValues', 'recentTikets'));
+        })->name('admin.dashboard');
+
+        Route::resource('units', UnitController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+    });
+
+    Route::middleware('role:penghuni')->prefix('penghuni')->group(function () {
+        Route::get('/dashboard', function () {
+            $user = auth()->user();
+            $unit = $user->unit;
+
+            $tiketBase = TiketLaporan::where('user_id', $user->id);
+            $tagihanBase = TagihanIuran::where('user_id', $user->id);
+
+            $stats = [
+                'tiket' => (clone $tiketBase)->count(),
+                'tiket_aktif' => (clone $tiketBase)->whereIn('status', ['pending', 'proses'])->count(),
+                'tiket_selesai' => (clone $tiketBase)->where('status', 'selesai')->count(),
+                'iuran_lunas' => (clone $tagihanBase)->where('status', 'lunas')->count(),
+                'iuran_belum' => (clone $tagihanBase)->where('status', '!=', 'lunas')->count(),
+            ];
+
+            $recentTikets = (clone $tiketBase)->latest()->take(5)->get();
+            $recentTagihans = (clone $tagihanBase)->latest()->take(5)->get();
+
+            return view('penghuni.dashboard', compact('unit', 'stats', 'recentTikets', 'recentTagihans'));
+        })->name('penghuni.dashboard');
+    });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
