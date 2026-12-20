@@ -33,7 +33,7 @@
                     @endauth
                 </ul>
 
-                <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2 pb-2 pb-lg-0">
                     @guest
                         <li class="nav-item">
                             <a class="btn btn-outline-dark btn-sm px-3 fw-medium" href="{{ route('login') }}">

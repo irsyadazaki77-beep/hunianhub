@@ -32,9 +32,9 @@ Route::get('/', function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -56,6 +56,9 @@ Route::middleware('auth')->group(function () {
                 'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
                 'iuran_lunas' => TagihanIuran::where('status', 'lunas')->count(),
                 'iuran_menunggu' => TagihanIuran::where('status', 'menunggu_verifikasi')->count(),
+                'penghuni_total' => User::where('role', 'penghuni')->count(),
+                'penghuni_menunggu' => User::where('role', 'penghuni')->where('status_lapor_rt', 'menunggu_verifikasi')->count(),
+                'penghuni_belum' => User::where('role', 'penghuni')->where('status_lapor_rt', 'belum_lapor')->count(),
             ];
 
             $byKategori = TiketLaporan::selectRaw('kategori, count(*) as total')
@@ -79,6 +82,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/penghuni', [PenghuniController::class, 'index'])->name('admin.penghuni.index');
         Route::patch('/penghuni/{user}/verifikasi-rt', [PenghuniController::class, 'verifikasiRt'])->name('admin.penghuni.verifikasi');
+        Route::patch('/penghuni/{user}/batal-verifikasi-rt', [PenghuniController::class, 'batalVerifikasiRt'])->name('admin.penghuni.batal-verifikasi');
         Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
     });
 

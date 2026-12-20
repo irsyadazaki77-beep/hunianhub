@@ -38,7 +38,8 @@
             <div class="text-muted small">Verifikasi data wajib lapor 1x24 jam dan cetak rekap resmi untuk laporan RT/RW.</div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <form method="GET" action="{{ route('admin.penghuni.index') }}" class="d-flex align-items-center gap-2">
+            <form method="GET" action="{{ route('admin.penghuni.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="text" name="q" value="{{ $search ?? '' }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Cari nama, NIK, unit...">
                 <select name="status_lapor_rt" class="form-select form-select-sm" style="width: auto;">
                     <option value="">Semua Status RT</option>
                     <option value="tercatat_rt" @selected($status === 'tercatat_rt')>Tercatat RT/RW</option>
@@ -46,8 +47,11 @@
                     <option value="belum_lapor" @selected($status === 'belum_lapor')>Belum Lapor</option>
                 </select>
                 <button type="submit" class="btn btn-light border btn-sm">Filter</button>
+                @if ($status || ($search ?? ''))
+                    <a href="{{ route('admin.penghuni.index') }}" class="btn btn-light border btn-sm text-muted">Reset</a>
+                @endif
             </form>
-            <a href="{{ route('admin.penghuni.pdf') }}" class="btn btn-primary btn-sm fw-semibold">
+            <a href="{{ route('admin.penghuni.pdf', array_filter(['status_lapor_rt' => $status, 'q' => $search ?? ''])) }}" class="btn btn-primary btn-sm fw-semibold">
                 <i class="bi bi-file-earmark-pdf me-1"></i>Cetak Rekap RT/RW (PDF)
             </a>
         </div>
@@ -104,7 +108,14 @@
                                     </button>
                                 </form>
                             @else
-                                <span class="text-muted small"><i class="bi bi-shield-check text-primary me-1"></i>Terverifikasi</span>
+                                <span class="text-muted small me-2"><i class="bi bi-shield-check text-primary me-1"></i>Terverifikasi</span>
+                                <form action="{{ route('admin.penghuni.batal-verifikasi', $p) }}" method="POST" class="d-inline batal-verifikasi-form">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="button" class="btn btn-outline-secondary btn-sm btn-batal-verifikasi" data-name="{{ $p->name }}" title="Batalkan Verifikasi RT/RW" aria-label="Batalkan verifikasi {{ $p->name }}">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                </form>
                             @endif
                         </td>
                     </tr>
@@ -118,3 +129,26 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.querySelectorAll('.btn-batal-verifikasi').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const form = this.closest('.batal-verifikasi-form');
+            const name = this.dataset.name;
+            Swal.fire({
+                title: `Batalkan verifikasi ${name}?`,
+                text: 'Status akan dikembalikan ke Menunggu Verifikasi.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Batalkan',
+                cancelButtonText: 'Kembali'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+    });
+</script>
+@endpush

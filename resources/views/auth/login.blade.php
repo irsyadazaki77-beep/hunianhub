@@ -37,12 +37,23 @@
                         <form method="POST" action="{{ route('login') }}">
                             @csrf
                             <div class="mb-3">
-                                <label for="email" class="form-label small fw-semibold">Email</label>
-                                <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="nama@hunianhub.test" required autofocus>
+                                <label for="email" class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email') }}" placeholder="nama@hunianhub.test" required autofocus>
+                                @error('email')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                             <div class="mb-3">
-                                <label for="password" class="form-label small fw-semibold">Password</label>
-                                <input type="password" class="form-control" id="password" name="password" placeholder="Masukkan password" required>
+                                <label for="password" class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
+                                <div class="input-group has-validation">
+                                    <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" placeholder="Masukkan password" required>
+                                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Tampilkan password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    @error('password')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
                             </div>
                             <div class="mb-4 form-check">
                                 <input type="checkbox" class="form-check-input" id="remember" name="remember">
