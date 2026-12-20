@@ -1,6 +1,7 @@
 @extends('penanganan.layouts.app')
 
 @section('title', 'Dashboard Tracking & Penanganan')
+@section('page_title', 'Tracking Laporan')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
@@ -83,7 +84,7 @@
 
 {{-- Grafik Analitik & Ringkasan Hunian --}}
 <div class="row g-3 mb-4">
-    <div class="col-lg-5">
+    <div class="col-md-6 col-xl-5">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white py-3">
                 <h6 class="fw-bold mb-0">
@@ -102,7 +103,7 @@
         </div>
     </div>
 
-    <div class="col-lg-4">
+    <div class="col-md-6 col-xl-4">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white py-3">
                 <h6 class="fw-bold mb-0">
@@ -115,14 +116,14 @@
                         data-chart="doughnut"
                         data-labels='@json($chartStatus["labels"])'
                         data-values='@json($chartStatus["values"])'
-                        data-colors='@json(["#ffc107", "#0dcaf0", "#198754"])'
+                        data-colors='@json(["#c2410c", "#475569", "#2f5e4e"])'
                         height="220"></canvas>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-3">
+    <div class="col-12 col-xl-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white py-3">
                 <h6 class="fw-bold mb-0">
@@ -206,22 +207,22 @@
                 @forelse ($tiketTerbaru as $item)
                     <tr>
                         <td class="fw-semibold">{{ $item->judul }}</td>
-                        <td>{{ $item->unit?->nama_unit ?? '-' }}</td>
-                        <td>{{ $item->user?->name ?? '-' }}</td>
-                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">{{ $item->kategori }}</span></td>
-                        <td>
+                        <td class="text-nowrap">{{ $item->unit?->nama_unit ?? '-' }}</td>
+                        <td class="text-nowrap">{{ $item->user?->name ?? '-' }}</td>
+                        <td class="text-nowrap"><span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">{{ $item->kategori }}</span></td>
+                        <td class="text-nowrap">
                             @if ($item->status === 'pending')
-                                <span class="badge bg-warning text-dark">Pending</span>
+                                <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
                             @elseif ($item->status === 'proses')
-                                <span class="badge bg-info text-dark">Diproses</span>
+                                <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
                             @else
-                                <span class="badge bg-success">Selesai</span>
+                                <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                             @endif
                         </td>
-                        <td><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }} log</span></td>
-                        <td class="small text-muted">{{ $item->created_at?->format('d M Y H:i') }}</td>
-                        <td class="text-end">
-                            <a href="{{ route('penanganan.tiket.show', $item) }}" class="btn btn-sm btn-outline-primary">
+                        <td class="text-nowrap"><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }} log</span></td>
+                        <td class="small text-muted text-nowrap">{{ $item->created_at?->format('d M Y H:i') }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ route('penanganan.tiket.show', $item) }}" class="btn btn-sm btn-outline-primary text-nowrap">
                                 Detail
                             </a>
                         </td>
@@ -243,7 +244,7 @@
     </div>
     <div class="card-body">
         <div class="row g-2 mb-3 align-items-end">
-            <div class="col-md-2">
+            <div class="col-6 col-md-4 col-xl-2">
                 <label for="filterStatus" class="form-label small fw-semibold">Filter Status</label>
                 <select id="filterStatus" class="form-select form-select-sm">
                     <option value="">Semua Status</option>
@@ -252,7 +253,7 @@
                     <option value="selesai">Selesai</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-6 col-md-4 col-xl-2">
                 <label for="filterKategori" class="form-label small fw-semibold">Filter Kategori</label>
                 <select id="filterKategori" class="form-select form-select-sm">
                     <option value="">Semua Kategori</option>
@@ -263,27 +264,29 @@
                     <option value="lainnya">Lainnya</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
-                <select id="filterUnit" class="form-select form-select-sm">
-                    <option value="">Semua Unit</option>
-                    @foreach ($units as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
+            @if (auth()->user()->role === 'admin')
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
+                    <select id="filterUnit" class="form-select form-select-sm">
+                        <option value="">Semua Unit</option>
+                        @foreach ($units as $unit)
+                            <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+            <div class="col-6 col-md-4 col-xl-2">
                 <label for="filterMulai" class="form-label small fw-semibold">Dari Tanggal</label>
                 <input type="date" id="filterMulai" class="form-control form-control-sm">
             </div>
-            <div class="col-md-2">
+            <div class="col-6 col-md-4 col-xl-2">
                 <label for="filterSelesai" class="form-label small fw-semibold">Sampai Tanggal</label>
                 <input type="date" id="filterSelesai" class="form-control form-control-sm">
             </div>
-            <div class="col-md-2 d-flex gap-2">
-                <button type="button" id="btnResetFilter" class="btn btn-outline-secondary btn-sm w-100">
-                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
-                </button>
+            <div class="col-6 col-md-4 col-xl-2 d-flex gap-2">
+                    <button type="button" id="btnResetFilter" class="btn btn-outline-secondary btn-sm w-100">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                    </button>
             </div>
         </div>
 

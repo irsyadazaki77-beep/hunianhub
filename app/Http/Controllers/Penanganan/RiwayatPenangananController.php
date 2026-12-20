@@ -21,7 +21,9 @@ class RiwayatPenangananController extends Controller
 {
     public function index(): View
     {
-        $units = Unit::query()->orderBy('nama_unit')->get();
+        $units = auth()->user()->role === 'admin'
+            ? Unit::query()->orderBy('nama_unit')->get()
+            : collect();
 
         return view('penanganan.riwayat.index', compact('units'));
     }
@@ -69,7 +71,7 @@ class RiwayatPenangananController extends Controller
                 if ($user->role === 'admin') {
                     $editUrl = route('penanganan.riwayat.edit', $riwayat);
                     $deleteUrl = route('penanganan.riwayat.destroy', $riwayat);
-                    $buttons .= '<a href="'.$editUrl.'" class="btn btn-outline-warning" title="Edit"><i class="bi bi-pencil"></i></a>';
+                    $buttons .= '<a href="'.$editUrl.'" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>';
                     $buttons .= '<form action="'.$deleteUrl.'" method="POST" class="d-inline form-confirm" data-title="Hapus Riwayat?" data-text="Catatan riwayat penanganan ini akan dihapus permanen." data-confirm-text="Ya, Hapus">'
                         .csrf_field()
                         .method_field('DELETE')
@@ -222,9 +224,9 @@ class RiwayatPenangananController extends Controller
     private function badgeStatus(string $status): string
     {
         return match ($status) {
-            'pending' => '<span class="badge bg-warning text-dark">Pending</span>',
-            'proses' => '<span class="badge bg-info text-dark">Diproses</span>',
-            'selesai' => '<span class="badge bg-success">Selesai</span>',
+            'pending' => '<span class="status-pill status-pill-warning text-nowrap"><span class="dot"></span>Pending</span>',
+            'proses' => '<span class="status-pill status-pill-info text-nowrap"><span class="dot"></span>Diproses</span>',
+            'selesai' => '<span class="status-pill status-pill-success text-nowrap"><span class="dot"></span>Selesai</span>',
             default => '<span class="badge bg-secondary">'.e($status).'</span>',
         };
     }

@@ -1,6 +1,7 @@
 @extends('penanganan.layouts.app')
 
 @section('title', 'Riwayat Penanganan')
+@section('page_title', 'Riwayat Penanganan')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
@@ -35,15 +36,17 @@
                     <option value="selesai">Selesai</option>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
-                <select id="filterUnit" class="form-select form-select-sm">
-                    <option value="">Semua Unit</option>
-                    @foreach ($units as $unit)
-                        <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (auth()->user()->role === 'admin')
+                <div class="col-md-3">
+                    <label for="filterUnit" class="form-label small fw-semibold">Filter Unit</label>
+                    <select id="filterUnit" class="form-select form-select-sm">
+                        <option value="">Semua Unit</option>
+                        @foreach ($units as $unit)
+                            <option value="{{ $unit->id }}">{{ $unit->nama_unit }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-md-2">
                 <label for="filterMulai" class="form-label small fw-semibold">Dari Tanggal</label>
                 <input type="date" id="filterMulai" class="form-control form-control-sm">

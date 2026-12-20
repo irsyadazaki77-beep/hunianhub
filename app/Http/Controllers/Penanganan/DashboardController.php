@@ -40,7 +40,9 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $units = Unit::query()->orderBy('nama_unit')->get();
+        $units = $user->role === 'admin'
+            ? Unit::query()->orderBy('nama_unit')->get()
+            : collect();
 
         $kategoriCounts = (clone $baseQuery)
             ->selectRaw('kategori, count(*) as total')
@@ -116,10 +118,11 @@ class DashboardController extends Controller
             ->editColumn('kategori', fn (TiketLaporan $tiket) => '<span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">'.e($tiket->kategori).'</span>')
             ->editColumn('status', fn (TiketLaporan $tiket) => $this->badgeStatus($tiket->status))
             ->editColumn('created_at', fn (TiketLaporan $tiket) => $tiket->created_at?->format('d M Y H:i') ?? '-')
-            ->addColumn('aksi', function (TiketLaporan $tiket) {
+            ->addColumn('aksi', function (TiketLaporan $tiket) use ($user) {
                 $detailUrl = route('penanganan.tiket.show', $tiket);
+                $label = $user->role === 'admin' ? 'Tracking &amp; Proses' : 'Lihat Progres';
 
-                return '<a href="'.$detailUrl.'" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Tracking &amp; Proses</a>';
+                return '<a href="'.$detailUrl.'" class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-eye me-1"></i>'.$label.'</a>';
             })
             ->rawColumns(['kategori', 'status', 'aksi'])
             ->toJson();
@@ -176,9 +179,9 @@ class DashboardController extends Controller
     private function badgeStatus(string $status): string
     {
         return match ($status) {
-            'pending' => '<span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Pending</span>',
-            'proses' => '<span class="badge bg-info text-dark"><i class="bi bi-gear-wide-connected me-1"></i>Diproses</span>',
-            'selesai' => '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Selesai</span>',
+            'pending' => '<span class="status-pill status-pill-warning text-nowrap"><span class="dot"></span>Pending</span>',
+            'proses' => '<span class="status-pill status-pill-info text-nowrap"><span class="dot"></span>Diproses</span>',
+            'selesai' => '<span class="status-pill status-pill-success text-nowrap"><span class="dot"></span>Selesai</span>',
             default => '<span class="badge bg-secondary">'.e($status).'</span>',
         };
     }
