@@ -1,0 +1,183 @@
+import DataTable from 'datatables.net-bs5';
+import Swal from 'sweetalert2';
+
+window.DataTable = DataTable;
+window.Swal = Swal;
+
+function showFlashMessage() {
+    const { flashSuccess, flashError, flashWarning, flashInfo } = document.body.dataset;
+
+    if (flashSuccess) {
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil',
+            text: flashSuccess,
+            timer: 2500,
+            showConfirmButton: false,
+        });
+    } else if (flashError) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Gagal',
+            text: flashError,
+        });
+    } else if (flashWarning) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Perhatian',
+            text: flashWarning,
+        });
+    } else if (flashInfo) {
+        Swal.fire({
+            icon: 'info',
+            title: 'Informasi',
+            text: flashInfo,
+        });
+    }
+}
+
+function bindConfirmForms() {
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement) || !form.classList.contains('form-confirm')) {
+            return;
+        }
+
+        e.preventDefault();
+
+        Swal.fire({
+            title: form.dataset.title || 'Yakin melanjutkan?',
+            text: form.dataset.text || 'Tindakan ini akan memproses data.',
+            icon: form.dataset.icon || 'warning',
+            showCancelButton: true,
+            confirmButtonColor: form.dataset.confirmColor || '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: form.dataset.confirmText || 'Ya, Lanjutkan',
+            cancelButtonText: 'Batal',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        });
+    });
+}
+
+function bindFilterEvents(table, filterIds, resetBtnId) {
+    filterIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', () => table.ajax.reload());
+        }
+    });
+
+    const resetBtn = document.getElementById(resetBtnId);
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            filterIds.forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = '';
+                }
+            });
+            table.ajax.reload();
+        });
+    }
+}
+
+function initTabelTiket() {
+    const tableEl = document.getElementById('tabelTiket');
+    if (!tableEl) {
+        return;
+    }
+
+    const ajaxUrl = tableEl.dataset.ajaxUrl;
+    const filterIds = ['filterStatus', 'filterKategori', 'filterUnit', 'filterMulai', 'filterSelesai'];
+
+    const table = new DataTable(tableEl, {
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: ajaxUrl,
+            data(d) {
+                d.status = document.getElementById('filterStatus')?.value || '';
+                d.kategori = document.getElementById('filterKategori')?.value || '';
+                d.unit_id = document.getElementById('filterUnit')?.value || '';
+                d.tanggal_mulai = document.getElementById('filterMulai')?.value || '';
+                d.tanggal_selesai = document.getElementById('filterSelesai')?.value || '';
+            },
+        },
+        columns: [
+            { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+            { data: 'judul', name: 'judul' },
+            { data: 'pelapor', name: 'user.name', orderable: false },
+            { data: 'unit_nama', name: 'unit.nama_unit', orderable: false },
+            { data: 'kategori', name: 'kategori' },
+            { data: 'status', name: 'status' },
+            { data: 'created_at', name: 'created_at' },
+            { data: 'aksi', name: 'aksi', orderable: false, searchable: false },
+        ],
+        order: [[6, 'desc']],
+        language: {
+            search: 'Cari:',
+            lengthMenu: 'Tampilkan _MENU_ data',
+            info: 'Menampilkan _START_ - _END_ dari _TOTAL_ tiket',
+            infoEmpty: 'Tidak ada data tiket',
+            zeroRecords: 'Data tidak ditemukan',
+            processing: 'Memuat data...',
+        },
+    });
+
+    bindFilterEvents(table, filterIds, 'btnResetFilter');
+}
+
+function initTabelRiwayat() {
+    const tableEl = document.getElementById('tabelRiwayat');
+    if (!tableEl) {
+        return;
+    }
+
+    const ajaxUrl = tableEl.dataset.ajaxUrl;
+    const filterIds = ['filterStatus', 'filterUnit', 'filterMulai', 'filterSelesai'];
+
+    const table = new DataTable(tableEl, {
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: ajaxUrl,
+            data(d) {
+                d.status_update = document.getElementById('filterStatus')?.value || '';
+                d.unit_id = document.getElementById('filterUnit')?.value || '';
+                d.tanggal_mulai = document.getElementById('filterMulai')?.value || '';
+                d.tanggal_selesai = document.getElementById('filterSelesai')?.value || '';
+            },
+        },
+        columns: [
+            { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+            { data: 'tiket_judul', name: 'tiketLaporan.judul', orderable: false },
+            { data: 'unit_nama', name: 'tiketLaporan.unit.nama_unit', orderable: false },
+            { data: 'status_update', name: 'status_update' },
+            { data: 'catatan', name: 'catatan' },
+            { data: 'admin_nama', name: 'admin.name', orderable: false },
+            { data: 'created_at', name: 'created_at' },
+            { data: 'aksi', name: 'aksi', orderable: false, searchable: false },
+        ],
+        order: [[6, 'desc']],
+        language: {
+            search: 'Cari:',
+            lengthMenu: 'Tampilkan _MENU_ data',
+            info: 'Menampilkan _START_ - _END_ dari _TOTAL_ riwayat',
+            infoEmpty: 'Tidak ada data riwayat',
+            zeroRecords: 'Data tidak ditemukan',
+            processing: 'Memuat data...',
+        },
+    });
+
+    bindFilterEvents(table, filterIds, 'btnResetFilter');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    showFlashMessage();
+    bindConfirmForms();
+    initTabelTiket();
+    initTabelRiwayat();
+});

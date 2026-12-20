@@ -6,11 +6,15 @@
     <title>@yield('title', 'Tracking & Penanganan') — HunianHub</title>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css">
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body>
+<body
+    @if (session('success')) data-flash-success="{{ session('success') }}" @endif
+    @if (session('error')) data-flash-error="{{ session('error') }}" @endif
+    @if (session('warning')) data-flash-warning="{{ session('warning') }}" @endif
+    @if (session('info')) data-flash-info="{{ session('info') }}" @endif
+>
     <div class="d-flex flex-column flex-lg-row min-vh-100">
         @auth
         <!-- Role-Aware Warm Stone Sidebar (selaras dengan branch develop) -->
@@ -191,44 +195,6 @@
             </main>
         </div>
     </div>
-
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <script>
-        @if (session('success'))
-            Swal.fire({ icon: 'success', title: 'Berhasil', text: @json(session('success')), timer: 2500, showConfirmButton: false });
-        @elseif (session('error'))
-            Swal.fire({ icon: 'error', title: 'Gagal', text: @json(session('error')) });
-        @elseif (session('warning'))
-            Swal.fire({ icon: 'warning', title: 'Perhatian', text: @json(session('warning')) });
-        @elseif (session('info'))
-            Swal.fire({ icon: 'info', title: 'Informasi', text: @json(session('info')) });
-        @endif
-
-        document.addEventListener('submit', function (e) {
-            const form = e.target;
-            if (!form.classList.contains('form-confirm')) return;
-
-            e.preventDefault();
-            Swal.fire({
-                title: form.dataset.title || 'Yakin melanjutkan?',
-                text: form.dataset.text || 'Tindakan ini akan memproses data.',
-                icon: form.dataset.icon || 'warning',
-                showCancelButton: true,
-                confirmButtonColor: form.dataset.confirmColor || '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: form.dataset.confirmText || 'Ya, Lanjutkan',
-                cancelButtonText: 'Batal'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    form.submit();
-                }
-            });
-        });
-    </script>
 
     @stack('scripts')
 </body>

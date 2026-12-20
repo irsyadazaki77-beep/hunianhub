@@ -291,7 +291,7 @@
         </div>
 
         <div class="table-responsive">
-            <table id="tabelTiket" class="table table-striped table-hover align-middle w-100">
+            <table id="tabelTiket" data-ajax-url="{{ route('penanganan.tiket.data') }}" class="table table-striped table-hover align-middle w-100">
                 <thead class="table-light">
                     <tr>
                         <th>#</th>
@@ -309,52 +309,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    $(function () {
-        const table = $('#tabelTiket').DataTable({
-            processing: true,
-            serverSide: true,
-            ajax: {
-                url: @json(route('penanganan.tiket.data')),
-                data: function (d) {
-                    d.status = $('#filterStatus').val();
-                    d.kategori = $('#filterKategori').val();
-                    d.unit_id = $('#filterUnit').val();
-                    d.tanggal_mulai = $('#filterMulai').val();
-                    d.tanggal_selesai = $('#filterSelesai').val();
-                }
-            },
-            columns: [
-                { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
-                { data: 'judul', name: 'judul' },
-                { data: 'pelapor', name: 'user.name', orderable: false },
-                { data: 'unit_nama', name: 'unit.nama_unit', orderable: false },
-                { data: 'kategori', name: 'kategori' },
-                { data: 'status', name: 'status' },
-                { data: 'created_at', name: 'created_at' },
-                { data: 'aksi', name: 'aksi', orderable: false, searchable: false }
-            ],
-            order: [[6, 'desc']],
-            language: {
-                search: 'Cari:',
-                lengthMenu: 'Tampilkan _MENU_ data',
-                info: 'Menampilkan _START_ - _END_ dari _TOTAL_ tiket',
-                infoEmpty: 'Tidak ada data tiket',
-                zeroRecords: 'Data tidak ditemukan',
-                processing: 'Memuat data...'
-            }
-        });
-
-        $('#filterStatus, #filterKategori, #filterUnit, #filterMulai, #filterSelesai').on('change', function () {
-            table.ajax.reload();
-        });
-
-        $('#btnResetFilter').on('click', function () {
-            $('#filterStatus, #filterKategori, #filterUnit, #filterMulai, #filterSelesai').val('');
-            table.ajax.reload();
-        });
-    });
-</script>
-@endpush
