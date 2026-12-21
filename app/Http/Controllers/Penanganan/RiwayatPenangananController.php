@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateRiwayatPenangananRequest;
 use App\Models\RiwayatPenanganan;
 use App\Models\TiketLaporan;
 use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,8 +59,38 @@ class RiwayatPenangananController extends Controller
 
                 return '<a href="'.$url.'" class="fw-semibold text-decoration-none">'.e($tiket->judul).'</a>';
             })
+            ->filterColumn('tiket_judul', function ($q, string $keyword) {
+                $q->whereHas('tiketLaporan', fn ($t) => $t->where('judul', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('tiket_judul', function ($q, string $order) {
+                $q->orderBy(
+                    TiketLaporan::select('judul')->whereColumn('tiket_laporans.id', 'riwayat_penanganans.tiket_laporan_id')->limit(1),
+                    $order
+                );
+            })
             ->addColumn('unit_nama', fn (RiwayatPenanganan $riwayat) => e($riwayat->tiketLaporan?->unit?->nama_unit ?? '-'))
+            ->filterColumn('unit_nama', function ($q, string $keyword) {
+                $q->whereHas('tiketLaporan.unit', fn ($u) => $u->where('nama_unit', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('unit_nama', function ($q, string $order) {
+                $q->orderBy(
+                    Unit::select('units.nama_unit')
+                        ->join('tiket_laporans', 'tiket_laporans.unit_id', '=', 'units.id')
+                        ->whereColumn('tiket_laporans.id', 'riwayat_penanganans.tiket_laporan_id')
+                        ->limit(1),
+                    $order
+                );
+            })
             ->addColumn('admin_nama', fn (RiwayatPenanganan $riwayat) => e($riwayat->admin?->name ?? '-'))
+            ->filterColumn('admin_nama', function ($q, string $keyword) {
+                $q->whereHas('admin', fn ($a) => $a->where('name', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('admin_nama', function ($q, string $order) {
+                $q->orderBy(
+                    User::select('name')->whereColumn('users.id', 'riwayat_penanganans.admin_id')->limit(1),
+                    $order
+                );
+            })
             ->editColumn('status_update', fn (RiwayatPenanganan $riwayat) => $this->badgeStatus($riwayat->status_update))
             ->editColumn('catatan', fn (RiwayatPenanganan $riwayat) => e(Str::limit($riwayat->catatan, 65)))
             ->editColumn('created_at', fn (RiwayatPenanganan $riwayat) => $riwayat->created_at?->format('d M Y H:i') ?? '-')
@@ -205,15 +236,28 @@ class RiwayatPenangananController extends Controller
     {
         $this->ensureAdmin($request);
 
+        $tiketId = $riwayat->tiket_laporan_id;
+
         if ($riwayat->foto_hasil) {
             Storage::disk('public')->delete($riwayat->foto_hasil);
         }
 
-        $riwayat->delete();
+        DB::transaction(function () use ($riwayat, $tiketId) {
+            $riwayat->delete();
+
+            $latestStatus = RiwayatPenanganan::query()
+                ->where('tiket_laporan_id', $tiketId)
+                ->latest('id')
+                ->value('status_update') ?? 'pending';
+
+            TiketLaporan::query()
+                ->whereKey($tiketId)
+                ->update(['status' => $latestStatus]);
+        });
 
         return redirect()
             ->route('penanganan.riwayat.index')
-            ->with('success', 'Riwayat penanganan berhasil dihapus.');
+            ->with('success', 'Riwayat penanganan berhasil dihapus dan status tiket disinkronkan.');
     }
 
     private function ensureAdmin(Request $request): void

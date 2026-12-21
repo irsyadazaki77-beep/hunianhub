@@ -7,6 +7,7 @@ use App\Models\RiwayatPenanganan;
 use App\Models\TagihanIuran;
 use App\Models\TiketLaporan;
 use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -114,7 +115,25 @@ class DashboardController extends Controller
         return DataTables::eloquent($query)
             ->addIndexColumn()
             ->addColumn('pelapor', fn (TiketLaporan $tiket) => e($tiket->user?->name ?? '-'))
+            ->filterColumn('pelapor', function ($q, string $keyword) {
+                $q->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('pelapor', function ($q, string $order) {
+                $q->orderBy(
+                    User::select('name')->whereColumn('users.id', 'tiket_laporans.user_id')->limit(1),
+                    $order
+                );
+            })
             ->addColumn('unit_nama', fn (TiketLaporan $tiket) => e($tiket->unit?->nama_unit ?? '-'))
+            ->filterColumn('unit_nama', function ($q, string $keyword) {
+                $q->whereHas('unit', fn ($u) => $u->where('nama_unit', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('unit_nama', function ($q, string $order) {
+                $q->orderBy(
+                    Unit::select('nama_unit')->whereColumn('units.id', 'tiket_laporans.unit_id')->limit(1),
+                    $order
+                );
+            })
             ->editColumn('kategori', fn (TiketLaporan $tiket) => '<span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">'.e($tiket->kategori).'</span>')
             ->editColumn('status', fn (TiketLaporan $tiket) => $this->badgeStatus($tiket->status))
             ->editColumn('created_at', fn (TiketLaporan $tiket) => $tiket->created_at?->format('d M Y H:i') ?? '-')

@@ -21,7 +21,7 @@ class TiketLaporanFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'unit_id' => Unit::query()->inRandomOrder()->value('id') ?? 1,
+            'unit_id' => Unit::query()->inRandomOrder()->value('id') ?? Unit::factory(),
             'judul' => fake()->randomElement([
                 'Lampu lorong mati',
                 'Saluran air kamar mandi mampet',
