@@ -16,6 +16,10 @@
 
         @if ($isAdmin)
             <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('tagihan.laporan-pdf', request()->only(['periode', 'status'])) }}"
+                   class="btn btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Laporan PDF
+                </a>
                 <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalGenerate">
                     <i class="bi bi-calendar-plus me-1"></i> Generate Bulanan
                 </button>
@@ -165,6 +169,13 @@
                                     <a href="{{ route('tagihan.show', $tagihan) }}" class="btn btn-sm btn-outline-primary" title="Detail">
                                         <i class="bi bi-eye"></i> {{ $isAdmin ? 'Detail' : ($tagihan->status === 'belum_bayar' ? 'Bayar' : 'Detail') }}
                                     </a>
+
+                                    @if ($tagihan->status === 'lunas')
+                                        <a href="{{ route('tagihan.kuitansi-pdf', $tagihan) }}"
+                                           class="btn btn-sm btn-outline-success" title="Download Kuitansi PDF">
+                                            <i class="bi bi-file-earmark-pdf"></i>
+                                        </a>
+                                    @endif
 
                                     @if ($isAdmin)
                                         <a href="{{ route('tagihan.edit', $tagihan) }}" class="btn btn-sm btn-outline-warning" title="Edit">

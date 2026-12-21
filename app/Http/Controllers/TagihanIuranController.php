@@ -12,6 +12,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use App\Http\Requests\UploadBuktiBayarRequest;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 
 class TagihanIuranController extends Controller
 {
@@ -297,9 +300,88 @@ class TagihanIuranController extends Controller
             ->with('warning', 'Bukti bayar ditolak. Status dikembalikan ke Belum Bayar.');
     }
 
-    /**
-     * Pastikan user yang login adalah admin.
+
+        /**
+     * Cetak / unduh Kuitansi Pembayaran PDF (Admin & Penghuni pemilik, khusus status Lunas).
      */
+    public function kuitansiPdf(Request $request, TagihanIuran $tagihan): Response|RedirectResponse
+    {
+        $this->ensureCanAccess($tagihan);
+
+        if ($tagihan->status !== 'lunas') {
+            return redirect()
+                ->route('tagihan.show', $tagihan)
+                ->with('error', 'Kuitansi hanya dapat dicetak untuk tagihan yang sudah Lunas.');
+        }
+
+        $tagihan->load(['unit', 'user']);
+
+        $nomorKuitansi = 'KWT-'
+            .$tagihan->created_at->format('Ym').'-'
+            .str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT);
+
+        $pdf = Pdf::loadView('tagihan.pdf.kuitansi', [
+            'tagihan' => $tagihan,
+            'nomorKuitansi' => $nomorKuitansi,
+            'dicetakPada' => now(),
+        ])->setPaper('a5', 'landscape');
+
+        $namaFile = 'kuitansi-'.Str::slug($tagihan->unit->nama_unit.'-'.$tagihan->periode).'.pdf';
+
+        return $request->boolean('preview')
+            ? $pdf->stream($namaFile)
+            : $pdf->download($namaFile);
+    }
+
+    /**
+     * Cetak / unduh Laporan Rekap Tagihan Bulanan PDF (khusus Admin).
+     */
+    public function laporanPdf(Request $request): Response
+    {
+        $this->ensureAdmin();
+
+        $periode = $request->filled('periode') ? $request->string('periode')->toString() : null;
+        $status = $request->filled('status') ? $request->string('status')->toString() : null;
+
+        $tagihans = TagihanIuran::with(['unit', 'user'])
+            ->when($periode, fn ($q) => $q->where('periode', $periode))
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->orderByDesc('periode')
+            ->orderBy('unit_id')
+            ->get();
+
+        $totalNominal = $tagihans->sum('nominal');
+        $totalLunas = $tagihans->where('status', 'lunas')->sum('nominal');
+        $totalBelumLunas = $tagihans->where('status', '!=', 'lunas')->sum('nominal');
+
+        $ringkasan = [
+            'jumlah_tagihan' => $tagihans->count(),
+            'jumlah_lunas' => $tagihans->where('status', 'lunas')->count(),
+            'jumlah_menunggu' => $tagihans->where('status', 'menunggu_verifikasi')->count(),
+            'jumlah_belum_bayar' => $tagihans->where('status', 'belum_bayar')->count(),
+            'total_nominal' => $totalNominal,
+            'total_lunas' => $totalLunas,
+            'total_belum_lunas' => $totalBelumLunas,
+            'persentase_lunas' => $totalNominal > 0 ? round(($totalLunas / $totalNominal) * 100, 1) : 0,
+        ];
+
+        $pdf = Pdf::loadView('tagihan.pdf.laporan', [
+            'tagihans' => $tagihans,
+            'periode' => $periode ?? 'Semua Periode',
+            'statusFilter' => $status,
+            'ringkasan' => $ringkasan,
+            'dicetakOleh' => $request->user()->name,
+            'dicetakPada' => now(),
+        ])->setPaper('a4', 'portrait');
+
+        $namaFile = 'laporan-tagihan-'.Str::slug($periode ?? 'semua-periode').'.pdf';
+
+        return $request->boolean('preview')
+            ? $pdf->stream($namaFile)
+            : $pdf->download($namaFile);
+    }
+
+
     private function ensureAdmin(): void
     {
         abort_unless(auth()->user()?->role === 'admin', 403, 'Akses khusus Admin / Pengelola.');

@@ -10,15 +10,20 @@ Route::middleware(['auth'])->prefix('tagihan')->name('tagihan.')->group(function
     Route::get('/create', [TagihanIuranController::class, 'create'])->name('create');
     Route::post('/', [TagihanIuranController::class, 'store'])->name('store');
     Route::post('/generate', [TagihanIuranController::class, 'generateBulanan'])->name('generate');
+
+    // Cetak Laporan Bulanan PDF (harus di atas /{tagihan})
+    Route::get('/laporan/pdf', [TagihanIuranController::class, 'laporanPdf'])->name('laporan-pdf');
+
     Route::get('/{tagihan}', [TagihanIuranController::class, 'show'])->name('show');
     Route::get('/{tagihan}/edit', [TagihanIuranController::class, 'edit'])->name('edit');
     Route::put('/{tagihan}', [TagihanIuranController::class, 'update'])->name('update');
     Route::delete('/{tagihan}', [TagihanIuranController::class, 'destroy'])->name('destroy');
 
-    // Alur pembayaran & verifikasi
+    // Alur pembayaran, verifikasi & cetak kuitansi PDF
     Route::post('/{tagihan}/upload-bukti', [TagihanIuranController::class, 'uploadBukti'])->name('upload-bukti');
     Route::patch('/{tagihan}/verifikasi', [TagihanIuranController::class, 'verifikasi'])->name('verifikasi');
     Route::patch('/{tagihan}/tolak', [TagihanIuranController::class, 'tolak'])->name('tolak');
+    Route::get('/{tagihan}/kuitansi-pdf', [TagihanIuranController::class, 'kuitansiPdf'])->name('kuitansi-pdf');
 });
 
 // [SEMENTARA] Login minimal untuk uji coba sebelum branch zaki-auth-unit di-merge.
