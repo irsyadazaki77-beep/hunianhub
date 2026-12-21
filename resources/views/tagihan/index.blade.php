@@ -164,10 +164,13 @@
                             <td>
                                 {{ $tagihan->tanggal_bayar ? $tagihan->tanggal_bayar->format('d M Y, H:i') : '-' }}
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <div class="d-inline-flex gap-1">
                                     <a href="{{ route('tagihan.show', $tagihan) }}" class="btn btn-sm btn-outline-primary" title="Detail">
                                         <i class="bi bi-eye"></i> {{ $isAdmin ? 'Detail' : ($tagihan->status === 'belum_bayar' ? 'Bayar' : 'Detail') }}
+                                    </a>
+                                    <a href="{{ route('tagihan.pdf', $tagihan) }}" class="btn btn-sm btn-outline-secondary" title="Cetak PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
                                     </a>
 
                                     @if ($tagihan->status === 'lunas')

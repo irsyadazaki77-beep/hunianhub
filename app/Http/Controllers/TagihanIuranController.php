@@ -4,17 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTagihanIuranRequest;
 use App\Http\Requests\UpdateTagihanIuranRequest;
+use App\Http\Requests\UploadBuktiBayarRequest;
 use App\Models\TagihanIuran;
 use App\Models\Unit;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
-use App\Http\Requests\UploadBuktiBayarRequest;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class TagihanIuranController extends Controller
 {
@@ -236,7 +236,6 @@ class TagihanIuranController extends Controller
             return back()->with('error', 'Tagihan ini sudah lunas dan tidak dapat diubah.');
         }
 
-        // Hapus bukti lama jika penghuni mengunggah ulang
         if ($tagihan->bukti_bayar && Storage::disk('public')->exists($tagihan->bukti_bayar)) {
             Storage::disk('public')->delete($tagihan->bukti_bayar);
         }
@@ -300,8 +299,7 @@ class TagihanIuranController extends Controller
             ->with('warning', 'Bukti bayar ditolak. Status dikembalikan ke Belum Bayar.');
     }
 
-
-        /**
+    /**
      * Cetak / unduh Kuitansi Pembayaran PDF (Admin & Penghuni pemilik, khusus status Lunas).
      */
     public function kuitansiPdf(Request $request, TagihanIuran $tagihan): Response|RedirectResponse
@@ -331,6 +329,14 @@ class TagihanIuranController extends Controller
         return $request->boolean('preview')
             ? $pdf->stream($namaFile)
             : $pdf->download($namaFile);
+    }
+
+    /**
+     * Alias kompatibilitas dengan route lama / dashboard penghuni.
+     */
+    public function cetakPdf(Request $request, TagihanIuran $tagihan): Response|RedirectResponse
+    {
+        return $this->kuitansiPdf($request, $tagihan);
     }
 
     /**
@@ -381,7 +387,9 @@ class TagihanIuranController extends Controller
             : $pdf->download($namaFile);
     }
 
-
+    /**
+     * Pastikan user yang login adalah admin.
+     */
     private function ensureAdmin(): void
     {
         abort_unless(auth()->user()?->role === 'admin', 403, 'Akses khusus Admin / Pengelola.');
@@ -394,7 +402,7 @@ class TagihanIuranController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->role !== 'admin' && $tagihan->user_id !== $user->id) {
+        if ($user->role !== 'admin' && (int) $tagihan->user_id !== (int) $user->id) {
             abort(403, 'Anda tidak memiliki akses ke tagihan ini.');
         }
     }
