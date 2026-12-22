@@ -36,7 +36,9 @@ class TerasAssistantController extends Controller
         $forceAi = (bool) ($validated['force_ai'] ?? false);
         $history = $request->session()->get(self::SESSION_KEY, []);
 
-        $quotaLimit = max(1, (int) config('services.class_ai.daily_quota', 20));
+        $quotaLimit = max(1, (int) ($user->role === 'admin'
+            ? config('services.class_ai.admin_daily_quota', 50)
+            : config('services.class_ai.daily_quota', 20)));
         $quotaKey = "teras_quota:{$user->id}:".now()->toDateString();
         $usedToday = (int) Cache::get($quotaKey, 0);
 
@@ -107,12 +109,25 @@ class TerasAssistantController extends Controller
 
                         $usage = $response->json('usage');
                         if (is_array($usage)) {
+                            $today = now()->toDateString();
+                            $totalTokens = (int) ($usage['total_tokens'] ?? 0);
+                            Cache::put(
+                                "teras_tokens_today:{$today}",
+                                (int) Cache::get("teras_tokens_today:{$today}", 0) + $totalTokens,
+                                now()->endOfDay()
+                            );
+                            Cache::put(
+                                "teras_calls_today:{$today}",
+                                (int) Cache::get("teras_calls_today:{$today}", 0) + 1,
+                                now()->endOfDay()
+                            );
+
                             Log::info('Teras token usage', [
                                 'user_id' => $user->id,
                                 'model' => $model,
                                 'prompt_tokens' => $usage['prompt_tokens'] ?? null,
                                 'completion_tokens' => $usage['completion_tokens'] ?? null,
-                                'total_tokens' => $usage['total_tokens'] ?? null,
+                                'total_tokens' => $totalTokens,
                             ]);
                         }
                     }

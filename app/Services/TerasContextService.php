@@ -7,6 +7,8 @@ use App\Models\TiketLaporan;
 use App\Models\Unit;
 use App\Models\User;
 
+use Illuminate\Support\Facades\Cache;
+
 class TerasContextService
 {
     /**
@@ -29,29 +31,105 @@ class TerasContextService
         }
 
         if ($user->role === 'admin') {
+            $isAdminCopywriting = (bool) preg_match('/draft|buatkan|tulis(kan)?|pesan wa|whatsapp|pengumuman|catatan penanganan|rapikan/iu', $q);
+            if ($isAdminCopywriting) {
+                return null;
+            }
+
+            if (preg_match('/token|pemakaian ai|penggunaan ai|biaya ai/iu', $q)) {
+                $today = now()->toDateString();
+                $totalTokens = (int) Cache::get("teras_tokens_today:{$today}", 0);
+                $totalCalls = (int) Cache::get("teras_calls_today:{$today}", 0);
+
+                return "Statistik pemakaian AI Teras hari ini:\n"
+                    ."- Panggilan AI: **{$totalCalls} kali**\n"
+                    ."- Total token terpakai: **".number_format($totalTokens, 0, ',', '.').' token**';
+            }
+
+            if (preg_match('/keuangan|rupiah|pemasukan|tunggakan|rekap iuran|total lunas/iu', $q)) {
+                $lunasSum = (int) TagihanIuran::where('status', 'lunas')->sum('nominal');
+                $tunggakanSum = (int) TagihanIuran::where('status', '!=', 'lunas')->sum('nominal');
+                $verifCount = TagihanIuran::where('status', 'menunggu_verifikasi')->count();
+
+                return "Ringkasan keuangan iuran:\n"
+                    .'- Sudah masuk (lunas): **Rp '.number_format($lunasSum, 0, ',', '.')."**\n"
+                    .'- Belum lunas / tunggakan: **Rp '.number_format($tunggakanSum, 0, ',', '.')."**\n"
+                    ."- Menunggu verifikasi: **{$verifCount} tagihan**";
+            }
+
+            if (preg_match('/unit kosong|kamar kosong|mana.*kosong/iu', $q)) {
+                $kosong = Unit::where('status', 'kosong')->orderBy('nama_unit')->get(['nama_unit', 'tipe', 'nominal_iuran']);
+                if ($kosong->isEmpty()) {
+                    return 'Saat ini **seluruh unit sudah terisi** (0 unit kosong).';
+                }
+                $lines = $kosong->map(
+                    fn ($u) => "- **{$u->nama_unit}** (`{$u->tipe}`) — Rp ".number_format($u->nominal_iuran, 0, ',', '.')
+                )->implode("\n");
+
+                return "Daftar unit kosong (**{$kosong->count()} unit**):\n{$lines}";
+            }
+
+            if (preg_match('/siapa.*(belum bayar|belum lunas|menunggak|nunggak)/iu', $q)) {
+                $list = TagihanIuran::with(['user:id,name', 'unit:id,nama_unit'])
+                    ->where('status', '!=', 'lunas')
+                    ->orderBy('created_at')
+                    ->take(5)
+                    ->get();
+
+                if ($list->isEmpty()) {
+                    return 'Semua tagihan iuran saat ini sudah **lunas**!';
+                }
+                $lines = $list->map(
+                    fn ($t) => '- **'.($t->user->name ?? '-').'** ('.($t->unit->nama_unit ?? '-').') — '.$t->periode.': Rp '.number_format($t->nominal, 0, ',', '.')." (`{$t->status}`)"
+                )->implode("\n");
+
+                return "Tagihan belum lunas (maks 5):\n{$lines}";
+            }
+
             if (preg_match('/ringkasan|kondisi|hari ini|statistik|dashboard/iu', $q)) {
                 return $this->adminSummaryReply();
             }
-            if (preg_match('/penghuni|verifikasi|\brt\b|nonpermanen|ktp/iu', $q)) {
-                $menunggu = User::where('role', 'penghuni')->where('status_lapor_rt', 'menunggu_verifikasi')->count();
-                $belum = User::where('role', 'penghuni')->where('status_lapor_rt', 'belum_lapor')->count();
+
+            if (preg_match('/penghuni|verifikasi|\brt\b|nonpermanen|ktp|overdue|lewat 24/iu', $q)) {
+                $pending = User::with('unit:id,nama_unit')
+                    ->where('role', 'penghuni')
+                    ->where('status_lapor_rt', '!=', 'tercatat_rt')
+                    ->orderBy('name')
+                    ->take(5)
+                    ->get();
                 $tercatat = User::where('role', 'penghuni')->where('status_lapor_rt', 'tercatat_rt')->count();
 
-                return "Status pendataan RT/RW saat ini:\n"
-                    ."- Tercatat RT/RW: **{$tercatat}** penghuni\n"
-                    ."- Menunggu verifikasi: **{$menunggu}** penghuni\n"
-                    ."- Belum lapor diri: **{$belum}** penghuni";
+                if ($pending->isEmpty()) {
+                    return "Semua penghuni (**{$tercatat} orang**) sudah tercatat di RT/RW!";
+                }
+
+                $lines = $pending->map(function (User $u) {
+                    $overdue = $u->isOverdueLaporRt() ? ' `>24 jam`' : '';
+
+                    return '- **'.$u->name.'** ('.($u->unit->nama_unit ?? 'Tanpa unit').") — `{$u->status_lapor_rt}`{$overdue}";
+                })->implode("\n");
+
+                return "Status RT/RW (Tercatat: **{$tercatat}**):\n{$lines}";
             }
+
             if (preg_match('/tiket|laporan|aktif|pending/iu', $q)) {
-                $pending = TiketLaporan::where('status', 'pending')->count();
-                $proses = TiketLaporan::where('status', 'proses')->count();
+                $aktif = TiketLaporan::with('unit:id,nama_unit')
+                    ->whereIn('status', ['pending', 'proses'])
+                    ->orderBy('created_at')
+                    ->take(5)
+                    ->get();
                 $selesai = TiketLaporan::where('status', 'selesai')->count();
 
-                return "Rekap tiket laporan saat ini:\n"
-                    ."- Pending: **{$pending}**\n"
-                    ."- Diproses: **{$proses}**\n"
-                    ."- Selesai: **{$selesai}**";
+                if ($aktif->isEmpty()) {
+                    return "Tidak ada tiket aktif! Total tiket selesai: **{$selesai}**.";
+                }
+                $lines = $aktif->map(
+                    fn ($t) => "- {$t->judul} (".($t->unit->nama_unit ?? '-').") — `{$t->status}`"
+                )->implode("\n");
+
+                return "Tiket aktif terlama (Selesai: **{$selesai}**):\n{$lines}";
             }
+
             if (preg_match('/tagihan|iuran|bayar/iu', $q)) {
                 $verif = TagihanIuran::where('status', 'menunggu_verifikasi')->count();
                 $belum = TagihanIuran::where('status', 'belum_bayar')->count();
@@ -61,6 +139,10 @@ class TerasContextService
                     ."- Perlu verifikasi: **{$verif}**\n"
                     ."- Belum bayar: **{$belum}**\n"
                     ."- Lunas: **{$lunas}**";
+            }
+
+            if (preg_match('/rekap|export|csv|pdf/iu', $q)) {
+                return 'Gunakan tombol cepat di bawah untuk langsung mengunduh **Rekap Penduduk Nonpermanen RT/RW** dalam format **PDF** atau **CSV**.';
             }
 
             return null;
@@ -134,6 +216,14 @@ class TerasContextService
         $context = $user->role === 'admin'
             ? $this->adminContext()
             : $this->penghuniContext($user);
+
+        if ($user->role === 'admin') {
+            return implode("\n", [
+                'Asisten "Teras" untuk Admin HunianHub. Ramah, ringkas, hanya dari data di bawah. Jangan tampilkan password atau NIK.',
+                'Bisa bantu susun pesan WA reminder iuran/RT, pengumuman perbaikan, atau catatan riwayat penanganan yang profesional.',
+                $context,
+            ]);
+        }
 
         return implode("\n", [
             'Asisten "Teras" HunianHub. Ramah, maks 4 poin singkat, hanya dari data di bawah. Jangan minta/tampilkan password atau NIK.',
@@ -217,13 +307,17 @@ class TerasContextService
                 $actions[] = ['label' => 'Buka Profil Saya', 'url' => route('profile.edit')];
             }
         } else {
+            if (preg_match('/rekap|export|csv|pdf/i', $combined)) {
+                $actions[] = ['label' => 'Rekap PDF RT/RW', 'url' => route('admin.penghuni.pdf')];
+                $actions[] = ['label' => 'Export CSV', 'url' => route('admin.penghuni.csv')];
+            }
             if (preg_match('/\brt\b|penghuni|verifikasi|nonpermanen|ktp/i', $combined)) {
                 $actions[] = ['label' => 'Data Penghuni', 'url' => route('admin.penghuni.index')];
             }
             if (preg_match('/unit|kamar|kosong|terisi/i', $combined)) {
                 $actions[] = ['label' => 'Kelola Unit', 'url' => route('units.index')];
             }
-            if (preg_match('/tagihan|iuran|verifikasi/i', $combined)) {
+            if (preg_match('/tagihan|iuran|verifikasi|keuangan|tunggakan|rupiah/i', $combined)) {
                 $actions[] = ['label' => 'Kelola Tagihan', 'url' => route('tagihan.index')];
             }
             if (preg_match('/tiket|laporan|penanganan|tracking/i', $combined)) {
@@ -317,12 +411,16 @@ class TerasContextService
 
     private function adminContext(): string
     {
+        $lunasSum = (int) TagihanIuran::where('status', 'lunas')->sum('nominal');
+        $tunggakanSum = (int) TagihanIuran::where('status', '!=', 'lunas')->sum('nominal');
+
         return implode("\n", [
             'Role: admin',
             'Unit kosong: '.Unit::where('status', 'kosong')->count().'/'.Unit::count(),
             'RT menunggu: '.User::where('role', 'penghuni')->where('status_lapor_rt', 'menunggu_verifikasi')->count(),
             'Tiket aktif: '.TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
             'Iuran verif: '.TagihanIuran::where('status', 'menunggu_verifikasi')->count(),
+            'Keuangan: masuk Rp'.number_format($lunasSum, 0, ',', '.').' | tunggakan Rp'.number_format($tunggakanSum, 0, ',', '.'),
         ]);
     }
 }

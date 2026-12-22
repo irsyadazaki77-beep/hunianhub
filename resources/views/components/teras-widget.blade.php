@@ -2,10 +2,13 @@
 @php
     $terasPrompts = Auth::user()->role === 'admin'
         ? [
-            'Ringkasan kondisi hunian hari ini',
-            'Berapa penghuni menunggu verifikasi RT?',
-            'Cek tiket laporan aktif',
-            'Tagihan perlu verifikasi',
+            'Ringkasan hari ini',
+            'Siapa belum bayar?',
+            'Unit kosong',
+            'Rekap keuangan',
+            'Rekap RT/RW PDF',
+            'Cek pemakaian token',
+            'Buatkan draft WA reminder iuran yang sopan',
         ]
         : [
             'Status lapor RT',
@@ -15,7 +18,9 @@
             'Cara cetak kuitansi PDF',
         ];
     $terasHistory = session('teras_chat_history', []);
-    $terasQuotaLimit = max(1, (int) config('services.class_ai.daily_quota', 20));
+    $terasQuotaLimit = max(1, (int) (Auth::user()->role === 'admin'
+        ? config('services.class_ai.admin_daily_quota', 50)
+        : config('services.class_ai.daily_quota', 20)));
     $terasQuotaUsed = (int) \Illuminate\Support\Facades\Cache::get('teras_quota:' . Auth::id() . ':' . now()->toDateString(), 0);
     $terasQuotaRemaining = max(0, $terasQuotaLimit - $terasQuotaUsed);
 @endphp
