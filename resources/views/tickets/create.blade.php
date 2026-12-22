@@ -18,7 +18,7 @@
         @csrf
         <div class="mb-3">
             <label for="judul" class="form-label small fw-semibold">Judul Kendala</label>
-            <input type="text" class="form-control @error('judul') is-invalid @enderror" id="judul" name="judul" value="{{ old('judul') }}" placeholder="Contoh: Keran air kamar mandi bocor" required>
+            <input type="text" class="form-control @error('judul') is-invalid @enderror" id="judul" name="judul" value="{{ old('judul', request('judul')) }}" placeholder="Contoh: Keran air kamar mandi bocor" required>
             @error('judul')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -29,7 +29,7 @@
             <select class="form-select @error('kategori') is-invalid @enderror" id="kategori" name="kategori" required>
                 <option value="">-- Pilih Kategori --</option>
                 @foreach (['air' => 'Air', 'listrik' => 'Listrik', 'wifi' => 'Wi-Fi', 'kebersihan' => 'Kebersihan', 'lainnya' => 'Lainnya'] as $val => $label)
-                    <option value="{{ $val }}" @selected(old('kategori') === $val)>{{ $label }}</option>
+                    <option value="{{ $val }}" @selected(old('kategori', request('kategori')) === $val)>{{ $label }}</option>
                 @endforeach
             </select>
             @error('kategori')
@@ -39,7 +39,7 @@
 
         <div class="mb-3">
             <label for="deskripsi" class="form-label small fw-semibold">Deskripsi Lengkap</label>
-            <textarea class="form-control @error('deskripsi') is-invalid @enderror" id="deskripsi" name="deskripsi" rows="4" placeholder="Jelaskan lokasi dan detail kendala..." required>{{ old('deskripsi') }}</textarea>
+            <textarea class="form-control @error('deskripsi') is-invalid @enderror" id="deskripsi" name="deskripsi" rows="4" placeholder="Jelaskan lokasi dan detail kendala..." required>{{ old('deskripsi', request('deskripsi')) }}</textarea>
             @error('deskripsi')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror

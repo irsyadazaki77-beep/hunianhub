@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -18,7 +19,26 @@ class TerasAssistantTest extends TestCase
         $this->postJson(route('teras.reset'))->assertUnauthorized();
     }
 
-    public function test_penghuni_chat_uses_class_ai_and_never_sends_sensitive_nik_or_password(): void
+    public function test_fast_path_answers_status_without_calling_llm(): void
+    {
+        Http::fake();
+
+        $user = User::factory()->create([
+            'name' => 'Budi Santoso',
+            'role' => 'penghuni',
+            'status_lapor_rt' => 'menunggu_verifikasi',
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('teras.chat'), ['message' => 'Cek status lapor RT saya'])
+            ->assertOk()
+            ->assertJson(['mode' => 'local'])
+            ->assertJsonFragment(['mode' => 'local']);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_damage_report_calls_class_ai_with_auto_fill_draft_and_no_nik(): void
     {
         config()->set('services.class_ai.base_url', 'https://router.classai.id/v1');
         config()->set('services.class_ai.api_key', 'test-key');
@@ -27,28 +47,29 @@ class TerasAssistantTest extends TestCase
         Http::fake([
             'https://router.classai.id/v1/chat/completions' => Http::response([
                 'choices' => [
-                    ['message' => ['content' => 'Halo Budi! Status lapor RT kamu masih menunggu verifikasi ya.']],
+                    ['message' => ['content' => "Judul: Keran kamar mandi bocor\nKategori: air\nDeskripsi: Keran menetes terus sejak pagi di kamar mandi."]],
                 ],
+                'usage' => ['prompt_tokens' => 95, 'completion_tokens' => 30, 'total_tokens' => 125],
             ], 200),
         ]);
 
         $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar A-01']);
         $user = User::factory()->create([
-            'name' => 'Budi Santoso',
             'role' => 'penghuni',
             'unit_id' => $unit->id,
             'nik' => '3578010101019999',
-            'status_lapor_rt' => 'menunggu_verifikasi',
         ]);
 
         $response = $this->actingAs($user)
-            ->postJson(route('teras.chat'), ['message' => 'Cek status lapor RT saya']);
+            ->postJson(route('teras.chat'), ['message' => 'Keran kamar mandi bocor dari tadi pagi']);
 
         $response->assertOk()
-            ->assertJson([
-                'mode' => 'online',
-                'reply' => 'Halo Budi! Status lapor RT kamu masih menunggu verifikasi ya.',
-            ]);
+            ->assertJson(['mode' => 'ai']);
+
+        $actions = $response->json('actions');
+        $this->assertNotEmpty($actions);
+        $this->assertSame('Pakai Draft Laporan', $actions[0]['label']);
+        $this->assertStringContainsString('kategori=air', $actions[0]['url']);
 
         Http::assertSent(function ($request) {
             $body = json_encode($request->data());
@@ -58,23 +79,22 @@ class TerasAssistantTest extends TestCase
         });
     }
 
-    public function test_offline_fallback_works_when_api_fails(): void
+    public function test_daily_quota_prevents_extra_llm_calls(): void
     {
         config()->set('services.class_ai.api_key', 'test-key');
+        config()->set('services.class_ai.daily_quota', 2);
 
-        Http::fake([
-            'https://router.classai.id/v1/chat/completions' => Http::response([], 500),
-        ]);
+        Http::fake();
 
-        $user = User::factory()->create([
-            'role' => 'penghuni',
-            'status_lapor_rt' => 'belum_lapor',
-        ]);
+        $user = User::factory()->create(['role' => 'penghuni']);
+        Cache::put("teras_quota:{$user->id}:".now()->toDateString(), 2, now()->endOfDay());
 
         $this->actingAs($user)
-            ->postJson(route('teras.chat'), ['message' => 'status lapor rt'])
+            ->postJson(route('teras.chat'), ['message' => 'Ceritakan tips hemat listrik dong'])
             ->assertOk()
-            ->assertJson(['mode' => 'offline']);
+            ->assertJson(['mode' => 'quota']);
+
+        Http::assertNothingSent();
     }
 
     public function test_reset_clears_chat_history(): void

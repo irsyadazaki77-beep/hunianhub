@@ -61,7 +61,7 @@
         </div>
 
         <form id="terasForm" class="teras-footer border-top bg-white p-2 d-flex align-items-center gap-2">
-            <input type="text" id="terasInput" class="form-control form-control-sm border-0 bg-light rounded-pill px-3" placeholder="Tanya Teras sesuatu..." maxlength="1000" autocomplete="off" required>
+            <input type="text" id="terasInput" class="form-control form-control-sm border-0 bg-light rounded-pill px-3" placeholder="Tanya Teras sesuatu..." maxlength="500" autocomplete="off" required>
             <button type="submit" id="terasSendBtn" class="btn btn-primary btn-sm rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" aria-label="Kirim pesan">
                 <i class="bi bi-send-fill" style="font-size: 0.8rem;"></i>
             </button>
@@ -153,6 +153,18 @@
         color: #ffffff;
         border-bottom-right-radius: 4px;
     }
+    .teras-bubble code {
+        background-color: rgba(28, 25, 23, 0.08);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 0.78rem;
+    }
+    .teras-mode-badge {
+        font-size: 0.65rem;
+        color: #78716c;
+        margin-top: -4px;
+        margin-left: 2px;
+    }
     .teras-chip {
         background-color: #ffffff;
         border: 1px solid #d6d3cd;
@@ -205,7 +217,9 @@
         .replace(/'/g, '&#039;');
 
     const formatMarkdown = (str) => escapeHtml(str)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|\n)- (.+)/g, '$1&bull; $2')
         .replace(/\n/g, '<br>');
 
     // Format pre-rendered history safely
@@ -218,11 +232,26 @@
         messagesEl.scrollTop = messagesEl.scrollHeight;
     };
 
-    const appendBubble = (role, text, actions = []) => {
+    const modeLabel = (mode) => {
+        if (mode === 'local') return 'Cepat (0 token)';
+        if (mode === 'ai') return 'AI · Class AI';
+        if (mode === 'quota') return 'Mode Hemat (kuota habis)';
+        if (mode === 'offline') return 'Mode Offline';
+        return '';
+    };
+
+    const appendBubble = (role, text, actions = [], mode = '') => {
         const div = document.createElement('div');
         div.className = `teras-bubble ${role === 'user' ? 'teras-bubble-user' : 'teras-bubble-bot'}`;
         div.innerHTML = formatMarkdown(text);
         messagesEl.appendChild(div);
+
+        if (role !== 'user' && modeLabel(mode)) {
+            const meta = document.createElement('div');
+            meta.className = 'teras-mode-badge';
+            meta.textContent = modeLabel(mode);
+            messagesEl.appendChild(meta);
+        }
 
         if (actions && actions.length > 0) {
             const actionWrap = document.createElement('div');
@@ -296,7 +325,7 @@
                 appendBubble('bot', err.message || 'Maaf, Teras belum bisa memproses pesanmu saat ini. Coba lagi sebentar ya.');
             } else {
                 const data = await res.json();
-                appendBubble('bot', data.reply, data.actions || []);
+                appendBubble('bot', data.reply, data.actions || [], data.mode || '');
             }
         } catch (e) {
             typing.remove();
