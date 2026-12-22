@@ -34,8 +34,8 @@
                         @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Email</label>
-                        <input type="email" class="form-control bg-light" value="{{ $user->email }}" disabled>
+                        <label for="email" class="form-label small fw-semibold">Email</label>
+                        <input type="email" id="email" class="form-control bg-light" value="{{ $user->email }}" disabled>
                     </div>
                 </div>
 
@@ -48,9 +48,12 @@
                         @enderror
                     </div>
                     @if ($user->role === 'penghuni')
+                        @php
+                            $unitLabel = $user->unit ? $user->unit->nama_unit . ' (' . ucfirst($user->unit->tipe) . ')' : 'Belum menempati unit';
+                        @endphp
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Unit / Kamar</label>
-                            <input type="text" class="form-control bg-light" value="{{ $user->unit ? $user->unit->nama_unit . ' (' . ucfirst($user->unit->tipe) . ')' : 'Belum menempati unit' }}" disabled>
+                            <label for="unit_display" class="form-label small fw-semibold">Unit / Kamar</label>
+                            <input type="text" id="unit_display" class="form-control bg-light" value="{{ $unitLabel }}" title="{{ $unitLabel }}" disabled>
                         </div>
                     @endif
                 </div>

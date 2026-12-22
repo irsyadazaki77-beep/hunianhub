@@ -144,7 +144,7 @@
         </aside>
 
         <!-- Main Workspace -->
-        <div class="flex-grow-1 d-flex flex-column min-w-0">
+        <div class="flex-grow-1 d-flex flex-column min-w-0" style="min-width: 0;">
             <header class="topbar-light px-3 px-md-4 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="d-flex align-items-center gap-2 gap-md-3">
                     <button class="btn btn-light border btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#dashboardSidebar" aria-controls="dashboardSidebar" aria-label="Buka Menu">
@@ -168,7 +168,7 @@
                 </div>
             </header>
 
-            <main class="p-4 flex-grow-1" style="padding-bottom: 5.5rem !important;">
+            <main class="p-4 flex-grow-1" style="padding-bottom: 6.5rem !important;">
                 @yield('content')
             </main>
         </div>

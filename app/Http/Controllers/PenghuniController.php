@@ -216,14 +216,14 @@ class PenghuniController extends Controller
             foreach ($penghunis as $i => $p) {
                 fputcsv($handle, [
                     $i + 1,
-                    $p->name,
-                    $p->email,
-                    $p->no_hp ?? '-',
-                    $p->unit->nama_unit ?? '-',
+                    $this->csvSafe($p->name),
+                    $this->csvSafe($p->email),
+                    $this->csvSafe($p->no_hp ?? '-'),
+                    $this->csvSafe($p->unit->nama_unit ?? '-'),
                     $p->nik ? "'".$p->nik : '-',
-                    $p->asal_daerah ?? '-',
-                    $p->status_penghuni ? ucfirst($p->status_penghuni) : '-',
-                    $p->kontak_darurat ?? '-',
+                    $this->csvSafe($p->asal_daerah ?? '-'),
+                    $this->csvSafe($p->status_penghuni ? ucfirst($p->status_penghuni) : '-'),
+                    $this->csvSafe($p->kontak_darurat ?? '-'),
                     $p->tanggal_masuk?->format('Y-m-d') ?? '-',
                     $p->estimasi_selesai?->format('Y-m-d') ?? '-',
                     strtoupper(str_replace('_', ' ', $p->status_lapor_rt)),
@@ -234,6 +234,15 @@ class PenghuniController extends Controller
         }, 'rekap-penduduk-nonpermanen-rtrw.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function csvSafe(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function filteredQuery(string $status, string $search)

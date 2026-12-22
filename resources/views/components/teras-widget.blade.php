@@ -29,6 +29,7 @@
      class="teras-widget"
      data-chat-url="{{ route('teras.chat') }}"
      data-ticket-url="{{ route('teras.tickets.store') }}"
+     data-cancel-draft-url="{{ route('teras.drafts.cancel') }}"
      data-reset-url="{{ route('teras.reset') }}"
      data-csrf="{{ csrf_token() }}"
      data-quota-limit="{{ $terasQuotaLimit }}"
@@ -65,12 +66,15 @@
             @endforeach
         </div>
 
-        <form id="terasForm" class="teras-footer bg-white px-2 pb-2 pt-1 d-flex align-items-end gap-2">
+        <form id="terasForm" class="teras-footer bg-white px-2 pb-1 pt-1 d-flex align-items-end gap-2">
             <textarea id="terasInput" rows="1" class="form-control form-control-sm border-0 bg-light rounded-3 px-3 py-2" placeholder="Tanya Teras... (Shift+Enter baris baru)" maxlength="500" required></textarea>
             <button type="submit" id="terasSendBtn" class="btn btn-primary btn-sm rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" aria-label="Kirim pesan">
                 <i class="bi bi-send-fill" style="font-size: 0.8rem;"></i>
             </button>
         </form>
+        <div class="bg-white px-3 pb-1 d-flex justify-content-end">
+            <span id="terasCharCount" class="text-muted" style="font-size: 0.65rem;">0/500</span>
+        </div>
     </div>
 
     <!-- Floating Trigger Button -->
@@ -190,6 +194,9 @@
         gap: 6px;
         overflow-x: auto;
         scrollbar-width: none;
+        padding-right: 20px;
+        -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 88%, transparent 100%);
     }
     .teras-chip-bar::-webkit-scrollbar {
         display: none;
@@ -240,9 +247,11 @@
     const input = document.getElementById('terasInput');
     const sendBtn = document.getElementById('terasSendBtn');
     const quotaText = document.getElementById('terasQuotaText');
+    const charCount = document.getElementById('terasCharCount');
 
     const chatUrl = widget.dataset.chatUrl;
     const ticketUrl = widget.dataset.ticketUrl;
+    const cancelDraftUrl = widget.dataset.cancelDraftUrl;
     const resetUrl = widget.dataset.resetUrl;
     const csrf = widget.dataset.csrf;
     const greetingHtml = `Halo <strong>${@json(Str::before(Auth::user()->name, ' '))}</strong>! Ada yang bisa <strong>Teras</strong> bantu hari ini?`;
@@ -257,6 +266,7 @@
     const formatMarkdown = (str) => escapeHtml(str)
         .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^\*])\*([^\*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
         .replace(/(^|\n)- (.+)/g, '$1&bull; $2')
         .replace(/\n/g, '<br>');
 
@@ -275,6 +285,9 @@
     const autoGrow = () => {
         input.style.height = 'auto';
         input.style.height = Math.min(input.scrollHeight, 96) + 'px';
+        if (charCount) {
+            charCount.textContent = `${input.value.length}/500`;
+        }
     };
 
     const renderDraftCard = (draft, messageIndex = null) => {
@@ -302,6 +315,8 @@
 
         if (draft.sent_ticket_code) {
             btnWrap.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Terkirim ${escapeHtml(draft.sent_ticket_code)}</span>`;
+        } else if (draft.canceled) {
+            btnWrap.innerHTML = '<span class="small text-muted fst-italic">Draft dibatalkan.</span>';
         } else {
             const sendDraftBtn = document.createElement('button');
             sendDraftBtn.type = 'button';
@@ -323,6 +338,18 @@
 
             cancelBtn.addEventListener('click', () => {
                 btnWrap.innerHTML = '<span class="small text-muted fst-italic">Draft dibatalkan.</span>';
+                fetch(cancelDraftUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({
+                        draft_id: draft.draft_id || null,
+                        message_index: messageIndex,
+                    }),
+                }).catch(() => {});
             });
 
             sendDraftBtn.addEventListener('click', async () => {
@@ -342,6 +369,7 @@
                             judul: draft.judul,
                             kategori: draft.kategori,
                             deskripsi: draft.deskripsi,
+                            draft_id: draft.draft_id || null,
                             message_index: messageIndex,
                         }),
                     });
@@ -473,6 +501,11 @@
         else closePanel();
     });
     closeBtn.addEventListener('click', closePanel);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !panel.classList.contains('d-none')) {
+            closePanel();
+        }
+    });
 
     const sendMessage = async (text, forceAi = false) => {
         const trimmed = text.trim();

@@ -26,13 +26,13 @@ class PasswordResetController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        Password::sendResetLink($request->only('email'));
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', 'Link reset password sudah dikirim ke email Anda (di mode lokal, cek storage/logs/laravel.log).');
-        }
+        $message = (app()->isLocal() || config('mail.default') === 'log')
+            ? 'Jika email terdaftar, link reset password sudah dikirim (di mode log/lokal, cek storage/logs/laravel.log).'
+            : 'Jika email terdaftar di sistem kami, link reset password telah dikirim ke kotak masuk Anda.';
 
-        return back()->withErrors(['email' => 'Email tidak ditemukan di sistem kami.'])->onlyInput('email');
+        return back()->with('status', $message);
     }
 
     public function showResetForm(Request $request, string $token): View

@@ -80,7 +80,7 @@ class TerasContextService
                     return 'Semua tagihan iuran saat ini sudah **lunas**!';
                 }
                 $lines = $list->map(
-                    fn ($t) => '- **'.($t->user->name ?? '-').'** ('.($t->unit->nama_unit ?? '-').') — '.$t->periode.': Rp '.number_format($t->nominal, 0, ',', '.')." (`{$t->status}`)"
+                    fn ($t) => '- **'.($t->user->name ?? '-').'** ('.($t->unit->nama_unit ?? '-').') — '.$t->periode.': Rp '.number_format($t->nominal, 0, ',', '.').' (`'.$this->statusLabel($t->status).'`)'
                 )->implode("\n");
 
                 return "Tagihan belum lunas (maks 5):\n{$lines}";
@@ -106,7 +106,7 @@ class TerasContextService
                 $lines = $pending->map(function (User $u) {
                     $overdue = $u->isOverdueLaporRt() ? ' `>24 jam`' : '';
 
-                    return '- **'.$u->name.'** ('.($u->unit->nama_unit ?? 'Tanpa unit').") — `{$u->status_lapor_rt}`{$overdue}";
+                    return '- **'.$u->name.'** ('.($u->unit->nama_unit ?? 'Tanpa unit').') — `'.$this->statusLabel($u->status_lapor_rt)."`{$overdue}";
                 })->implode("\n");
 
                 return "Status RT/RW (Tercatat: **{$tercatat}**):\n{$lines}";
@@ -124,7 +124,7 @@ class TerasContextService
                     return "Tidak ada tiket aktif! Total tiket selesai: **{$selesai}**.";
                 }
                 $lines = $aktif->map(
-                    fn ($t) => "- {$t->judul} (".($t->unit->nama_unit ?? '-').") — `{$t->status}`"
+                    fn ($t) => "- {$t->judul} (".($t->unit->nama_unit ?? '-').') — `'.$this->statusLabel($t->status).'`'
                 )->implode("\n");
 
                 return "Tiket aktif terlama (Selesai: **{$selesai}**):\n{$lines}";
@@ -203,7 +203,7 @@ class TerasContextService
             if ($tikets->isEmpty()) {
                 return 'Kamu belum memiliki laporan fasilitas saat ini.';
             }
-            $lines = $tikets->map(fn ($t) => "- {$t->judul} — `{$t->status}`")->implode("\n");
+            $lines = $tikets->map(fn ($t) => "- {$t->judul} — `".$this->statusLabel($t->status).'`')->implode("\n");
 
             return "3 laporan terbaru kamu:\n{$lines}";
         }
@@ -308,17 +308,21 @@ class TerasContextService
                 $actions[] = ['label' => 'Buka Profil Saya', 'url' => route('profile.edit')];
             }
         } else {
-            if (preg_match('/rekap|export|csv|pdf/i', $combined)) {
+            $isFinanceQuery = (bool) preg_match('/keuangan|tagihan|iuran|tunggakan|rupiah|lunas|belum bayar/i', $combined);
+            if ($isFinanceQuery) {
+                $actions[] = ['label' => 'Kelola Tagihan', 'url' => route('tagihan.index')];
+            }
+            if (preg_match('/export|csv|pdf/i', $combined) || (! $isFinanceQuery && preg_match('/rekap/i', $combined))) {
                 $actions[] = ['label' => 'Rekap PDF RT/RW', 'url' => route('admin.penghuni.pdf')];
                 $actions[] = ['label' => 'Export CSV', 'url' => route('admin.penghuni.csv')];
             }
-            if (preg_match('/\brt\b|penghuni|verifikasi|nonpermanen|ktp/i', $combined)) {
+            if (preg_match('/\brt\b|penghuni|nonpermanen|ktp/i', $combined)) {
                 $actions[] = ['label' => 'Data Penghuni', 'url' => route('admin.penghuni.index')];
             }
             if (preg_match('/unit|kamar|kosong|terisi/i', $combined)) {
                 $actions[] = ['label' => 'Kelola Unit', 'url' => route('units.index')];
             }
-            if (preg_match('/tagihan|iuran|verifikasi|keuangan|tunggakan|rupiah/i', $combined)) {
+            if (! $isFinanceQuery && preg_match('/verifikasi/i', $combined)) {
                 $actions[] = ['label' => 'Kelola Tagihan', 'url' => route('tagihan.index')];
             }
             if (preg_match('/tiket|laporan|penanganan|tracking/i', $combined)) {
@@ -329,14 +333,30 @@ class TerasContextService
         return array_slice($actions, 0, 2);
     }
 
+    private function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            'tercatat_rt' => 'Tercatat RT',
+            'menunggu_verifikasi' => 'Menunggu Verifikasi',
+            'belum_lapor' => 'Belum Lapor',
+            'belum_bayar' => 'Belum Bayar',
+            'lunas' => 'Lunas',
+            'ditolak' => 'Ditolak',
+            'pending' => 'Pending',
+            'proses' => 'Diproses',
+            'selesai' => 'Selesai',
+            default => $status ? ucwords(str_replace('_', ' ', $status)) : '-',
+        };
+    }
+
     private function penghuniRtReply(User $user): string
     {
         $statusMap = [
-            'tercatat_rt' => '`tercatat_rt` (sudah tercatat di RT/RW)',
-            'menunggu_verifikasi' => '`menunggu_verifikasi` (sedang diperiksa pengelola)',
-            'belum_lapor' => '`belum_lapor` (segera lengkapi dalam 1x24 jam)',
+            'tercatat_rt' => '**Tercatat RT** (sudah tercatat di RT/RW)',
+            'menunggu_verifikasi' => '**Menunggu Verifikasi** (sedang diperiksa pengelola)',
+            'belum_lapor' => '**Belum Lapor** (segera lengkapi dalam 1x24 jam)',
         ];
-        $statusText = $statusMap[$user->status_lapor_rt] ?? '`belum_lapor`';
+        $statusText = $statusMap[$user->status_lapor_rt] ?? '**Belum Lapor**';
         $ktpText = $user->foto_ktp_path ? 'sudah terunggah' : 'belum terunggah';
 
         return "Status lapor diri RT/RW kamu:\n"
@@ -357,7 +377,7 @@ class TerasContextService
         }
 
         $lines = $belumList->map(
-            fn ($t) => "- {$t->periode}: **Rp ".number_format($t->nominal, 0, ',', '.')."** (`{$t->status}`)"
+            fn ($t) => "- {$t->periode}: **Rp ".number_format($t->nominal, 0, ',', '.').'** (`'.$this->statusLabel($t->status).'`)'
         )->implode("\n");
 
         return "Tagihan belum lunas:\n{$lines}\n- Total tagihan lunas: **{$lunasCount}**";

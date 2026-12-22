@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -18,6 +19,8 @@ class TerasAssistantController extends Controller
     private const SESSION_KEY = 'teras_chat_history';
 
     private const MAX_HISTORY = 6;
+
+    private const MAX_UI_HISTORY = 20;
 
     private const MAX_ASSISTANT_HISTORY_CHARS = 280;
 
@@ -73,71 +76,84 @@ class TerasAssistantController extends Controller
             $mode = 'quota';
             $reply = "Kuota AI harian kamu ({$quotaLimit} pesan) sudah habis. Tenang, mode cepat dari database tetap aktif — coba ketik *status lapor RT*, *tagihan belum lunas*, atau *status tiket*.";
         } elseif ($apiKey !== '' && $baseUrl !== '') {
-            $messages = [
-                ['role' => 'system', 'content' => $context->buildSystemPrompt($user)],
-            ];
+            Cache::add($quotaKey, 0, now()->endOfDay());
+            $reserved = (int) Cache::increment($quotaKey);
 
-            foreach (array_slice($history, -self::MAX_HISTORY) as $item) {
-                if (isset($item['role'], $item['content']) && in_array($item['role'], ['user', 'assistant'], true)) {
-                    $content = (string) $item['content'];
-                    if ($item['role'] === 'assistant' && mb_strlen($content) > self::MAX_ASSISTANT_HISTORY_CHARS) {
-                        $content = mb_substr($content, 0, self::MAX_ASSISTANT_HISTORY_CHARS).'...';
-                    }
-                    $messages[] = ['role' => $item['role'], 'content' => $content];
-                }
-            }
+            if ($reserved > $quotaLimit) {
+                Cache::decrement($quotaKey);
+                $usedToday = $quotaLimit;
+                $mode = 'quota';
+                $reply = "Kuota AI harian kamu ({$quotaLimit} pesan) sudah habis. Tenang, mode cepat dari database tetap aktif — coba ketik *status lapor RT*, *tagihan belum lunas*, atau *status tiket*.";
+            } else {
+                $usedToday = $reserved;
+                $messages = [
+                    ['role' => 'system', 'content' => $context->buildSystemPrompt($user)],
+                ];
 
-            $messages[] = ['role' => 'user', 'content' => $userMessage];
-
-            try {
-                $response = Http::connectTimeout(5)
-                    ->timeout(15)
-                    ->withToken($apiKey)
-                    ->acceptJson()
-                    ->post("{$baseUrl}/chat/completions", [
-                        'model' => $model,
-                        'messages' => $messages,
-                        'max_tokens' => self::MAX_OUTPUT_TOKENS,
-                        'temperature' => 0.3,
-                    ]);
-
-                if ($response->successful()) {
-                    $content = $response->json('choices.0.message.content');
-                    if (is_string($content) && trim($content) !== '') {
-                        $reply = trim($content);
-                        $mode = 'ai';
-                        $usedToday++;
-                        Cache::put($quotaKey, $usedToday, now()->endOfDay());
-
-                        $usage = $response->json('usage');
-                        if (is_array($usage)) {
-                            $today = now()->toDateString();
-                            $totalTokens = (int) ($usage['total_tokens'] ?? 0);
-                            Cache::put(
-                                "teras_tokens_today:{$today}",
-                                (int) Cache::get("teras_tokens_today:{$today}", 0) + $totalTokens,
-                                now()->endOfDay()
-                            );
-                            Cache::put(
-                                "teras_calls_today:{$today}",
-                                (int) Cache::get("teras_calls_today:{$today}", 0) + 1,
-                                now()->endOfDay()
-                            );
-
-                            Log::info('Teras token usage', [
-                                'user_id' => $user->id,
-                                'model' => $model,
-                                'prompt_tokens' => $usage['prompt_tokens'] ?? null,
-                                'completion_tokens' => $usage['completion_tokens'] ?? null,
-                                'total_tokens' => $totalTokens,
-                            ]);
+                foreach (array_slice($history, -self::MAX_HISTORY) as $item) {
+                    if (isset($item['role'], $item['content']) && in_array($item['role'], ['user', 'assistant'], true)) {
+                        $content = (string) $item['content'];
+                        if ($item['role'] === 'assistant' && mb_strlen($content) > self::MAX_ASSISTANT_HISTORY_CHARS) {
+                            $content = mb_substr($content, 0, self::MAX_ASSISTANT_HISTORY_CHARS).'...';
                         }
+                        $messages[] = ['role' => $item['role'], 'content' => $content];
                     }
-                } else {
-                    Log::warning('Teras Class AI error', ['status' => $response->status()]);
                 }
-            } catch (Throwable $e) {
-                Log::warning('Teras Class AI exception', ['error' => $e->getMessage()]);
+
+                $messages[] = ['role' => 'user', 'content' => $userMessage];
+
+                try {
+                    $response = Http::connectTimeout(5)
+                        ->timeout(15)
+                        ->withToken($apiKey)
+                        ->acceptJson()
+                        ->post("{$baseUrl}/chat/completions", [
+                            'model' => $model,
+                            'messages' => $messages,
+                            'max_tokens' => self::MAX_OUTPUT_TOKENS,
+                            'temperature' => 0.3,
+                        ]);
+
+                    if ($response->successful()) {
+                        $content = $response->json('choices.0.message.content');
+                        if (is_string($content) && trim($content) !== '') {
+                            $reply = trim($content);
+                            $mode = 'ai';
+
+                            $usage = $response->json('usage');
+                            if (is_array($usage)) {
+                                $today = now()->toDateString();
+                                $totalTokens = (int) ($usage['total_tokens'] ?? 0);
+                                Cache::put(
+                                    "teras_tokens_today:{$today}",
+                                    (int) Cache::get("teras_tokens_today:{$today}", 0) + $totalTokens,
+                                    now()->endOfDay()
+                                );
+                                Cache::put(
+                                    "teras_calls_today:{$today}",
+                                    (int) Cache::get("teras_calls_today:{$today}", 0) + 1,
+                                    now()->endOfDay()
+                                );
+
+                                Log::info('Teras token usage', [
+                                    'user_id' => $user->id,
+                                    'model' => $model,
+                                    'prompt_tokens' => $usage['prompt_tokens'] ?? null,
+                                    'completion_tokens' => $usage['completion_tokens'] ?? null,
+                                    'total_tokens' => $totalTokens,
+                                ]);
+                            }
+                        }
+                    } else {
+                        Log::warning('Teras Class AI error', ['status' => $response->status()]);
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('Teras Class AI exception', ['error' => $e->getMessage()]);
+                }
+
+                if ($reply === null) {
+                    $usedToday = max(0, (int) Cache::decrement($quotaKey));
+                }
             }
         }
 
@@ -167,6 +183,7 @@ class TerasAssistantController extends Controller
             'judul' => ['required', 'string', 'min:3', 'max:255'],
             'kategori' => ['required', Rule::in(['air', 'listrik', 'wifi', 'kebersihan', 'lainnya'])],
             'deskripsi' => ['required', 'string', 'min:5', 'max:5000'],
+            'draft_id' => ['nullable', 'string', 'max:64'],
             'message_index' => ['nullable', 'integer', 'min:0'],
         ], [
             'judul.required' => 'Judul laporan wajib diisi.',
@@ -205,8 +222,20 @@ class TerasAssistantController extends Controller
 
         // Mark draft inside session history as sent so it persists across refreshes
         $history = $request->session()->get(self::SESSION_KEY, []);
+        $draftId = $validated['draft_id'] ?? null;
+        $marked = false;
+        if ($draftId !== null && $draftId !== '') {
+            foreach ($history as $i => $item) {
+                if (($item['draft']['draft_id'] ?? null) === $draftId) {
+                    $history[$i]['draft']['sent_ticket_code'] = $ticketCode;
+                    $history[$i]['draft']['sent_ticket_url'] = $ticketUrl;
+                    $marked = true;
+                    break;
+                }
+            }
+        }
         $idx = $validated['message_index'] ?? null;
-        if ($idx !== null && isset($history[$idx]['draft'])) {
+        if (! $marked && $idx !== null && isset($history[$idx]['draft'])) {
             $history[$idx]['draft']['sent_ticket_code'] = $ticketCode;
             $history[$idx]['draft']['sent_ticket_url'] = $ticketUrl;
         }
@@ -216,7 +245,7 @@ class TerasAssistantController extends Controller
             'mode' => 'local',
             'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
         ];
-        $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_HISTORY));
+        $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_UI_HISTORY));
 
         return response()->json([
             'status' => 'created',
@@ -226,6 +255,40 @@ class TerasAssistantController extends Controller
             'reply' => "Siap! Laporan **{$ticketCode}** ({$ticket->judul}) sudah Teras kirim ke pengelola dengan status `pending`.",
             'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
         ], 201);
+    }
+
+    public function cancelDraft(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'draft_id' => ['nullable', 'string', 'max:64'],
+            'message_index' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $history = $request->session()->get(self::SESSION_KEY, []);
+        $draftId = $validated['draft_id'] ?? null;
+        $updated = false;
+
+        if ($draftId !== null && $draftId !== '') {
+            foreach ($history as $i => $item) {
+                if (($item['draft']['draft_id'] ?? null) === $draftId) {
+                    $history[$i]['draft']['canceled'] = true;
+                    $updated = true;
+                    break;
+                }
+            }
+        }
+
+        $idx = $validated['message_index'] ?? null;
+        if (! $updated && $idx !== null && isset($history[$idx]['draft'])) {
+            $history[$idx]['draft']['canceled'] = true;
+            $updated = true;
+        }
+
+        if ($updated) {
+            $request->session()->put(self::SESSION_KEY, $history);
+        }
+
+        return response()->json(['status' => 'canceled']);
     }
 
     public function reset(Request $request): JsonResponse
@@ -257,6 +320,7 @@ class TerasAssistantController extends Controller
             if ($extracted !== null) {
                 $user->loadMissing('unit');
                 $draft = array_merge($extracted, [
+                    'draft_id' => (string) Str::uuid(),
                     'unit' => $user->unit?->nama_unit ?? 'Unit Anda',
                     'edit_url' => route('tickets.create', $extracted),
                 ]);
@@ -277,7 +341,7 @@ class TerasAssistantController extends Controller
             'draft' => $draft,
             'prompt' => $userMessage,
         ];
-        $trimmed = array_slice($history, -self::MAX_HISTORY);
+        $trimmed = array_slice($history, -self::MAX_UI_HISTORY);
         $request->session()->put(self::SESSION_KEY, $trimmed);
 
         return response()->json([

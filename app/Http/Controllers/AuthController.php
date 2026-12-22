@@ -57,7 +57,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'no_hp' => ['nullable', 'string', 'max:20'],
+            'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
             'nik' => ['nullable', 'digits:16', 'unique:users,nik'],
             'asal_daerah' => ['nullable', 'string', 'max:100'],
             'status_penghuni' => ['nullable', 'in:mahasiswa,pekerja,lainnya'],
@@ -74,6 +74,7 @@ class AuthController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.',
+            'no_hp.regex' => 'Format nomor HP tidak valid (8–20 karakter angka).',
             'nik.digits' => 'NIK harus tepat 16 digit angka.',
             'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
             'estimasi_selesai.after_or_equal' => 'Estimasi selesai harus sama atau setelah tanggal masuk.',
