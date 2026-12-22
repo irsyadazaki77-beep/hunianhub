@@ -10,14 +10,17 @@
 </head>
 <body>
     <div class="d-flex flex-column flex-lg-row min-vh-100">
-        <!-- Role-Aware Warm Stone Sidebar -->
-        <aside class="sidebar-light d-flex flex-column p-3">
-            <a href="{{ route('home') }}" class="d-flex align-items-center gap-2 text-dark text-decoration-none fw-bold fs-5 mb-4 px-2">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary text-white" style="width: 32px; height: 32px;">
-                    <i class="bi bi-houses-fill fs-6"></i>
-                </span>
-                <span>HunianHub</span>
-            </a>
+        <!-- Role-Aware Warm Stone Sidebar (Offcanvas on mobile) -->
+        <aside class="sidebar-light offcanvas-lg offcanvas-start d-flex flex-column p-3" tabindex="-1" id="dashboardSidebar" aria-labelledby="dashboardSidebarLabel">
+            <div class="d-flex align-items-center justify-content-between mb-3 px-2">
+                <a href="{{ route('home') }}" id="dashboardSidebarLabel" class="d-flex align-items-center gap-2 text-dark text-decoration-none fw-bold fs-5">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary text-white flex-shrink-0" style="width: 32px; height: 32px;">
+                        <i class="bi bi-houses-fill fs-6"></i>
+                    </span>
+                    <span>HunianHub</span>
+                </a>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#dashboardSidebar" aria-label="Tutup Menu"></button>
+            </div>
 
             @if (Auth::user()?->role === 'admin')
                 <div class="sidebar-label">Panel Pengelola</div>
@@ -25,7 +28,7 @@
                     <li class="nav-item">
                         <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard', 'dashboard') ? 'active' : '' }}">
                             <i class="bi bi-grid-1x2"></i>
-                            <span>Dashboard Admin</span>
+                            <span>Dashboard Pengelola</span>
                         </a>
                     </li>
                 </ul>
@@ -122,8 +125,11 @@
 
         <!-- Main Workspace -->
         <div class="flex-grow-1 d-flex flex-column min-w-0">
-            <header class="topbar-light px-4 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="d-flex align-items-center gap-3">
+            <header class="topbar-light px-3 px-md-4 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 gap-md-3">
+                    <button class="btn btn-light border btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#dashboardSidebar" aria-controls="dashboardSidebar" aria-label="Buka Menu">
+                        <i class="bi bi-list fs-5 lh-1"></i>
+                    </button>
                     <h6 class="fw-bold mb-0 text-dark">@yield('page_title', 'Dashboard')</h6>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -157,6 +163,15 @@
                 text: @json(session('success')),
                 timer: 2500,
                 showConfirmButton: false
+            });
+        </script>
+    @endif
+    @if (session('warning'))
+        <script>
+            Swal.fire({
+                icon: 'warning',
+                title: 'Perhatian',
+                text: @json(session('warning'))
             });
         </script>
     @endif

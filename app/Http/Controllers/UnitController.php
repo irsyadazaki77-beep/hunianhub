@@ -14,14 +14,18 @@ class UnitController extends Controller
     {
         abort_unless(Auth::user()->role === 'admin', 403, 'Hanya pengelola/admin yang dapat mengakses halaman ini.');
 
-        $search = $request->string('q')->toString();
+        $search = $request->string('q')->trim()->toString();
+        $tipe = $request->string('tipe')->toString();
+        $status = $request->string('status')->toString();
 
-        $units = Unit::withCount('users')
+        $units = Unit::withCount(['users', 'tiketLaporans', 'tagihanIurans'])
             ->when($search, fn ($q) => $q->where('nama_unit', 'like', "%{$search}%"))
+            ->when(in_array($tipe, ['kamar', 'rumah'], true), fn ($q) => $q->where('tipe', $tipe))
+            ->when(in_array($status, ['kosong', 'terisi'], true), fn ($q) => $q->where('status', $status))
             ->orderBy('nama_unit')
             ->get();
 
-        return view('units.index', compact('units', 'search'));
+        return view('units.index', compact('units', 'search', 'tipe', 'status'));
     }
 
     public function show(Unit $unit): View
@@ -43,6 +47,12 @@ class UnitController extends Controller
             'tipe' => ['required', 'in:kamar,rumah'],
             'nominal_iuran' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'in:terisi,kosong'],
+        ], [
+            'nama_unit.required' => 'Nama unit wajib diisi.',
+            'nama_unit.unique' => 'Nama unit sudah digunakan.',
+            'nominal_iuran.required' => 'Nominal iuran wajib diisi.',
+            'nominal_iuran.integer' => 'Nominal iuran harus berupa angka bulat.',
+            'nominal_iuran.min' => 'Nominal iuran tidak boleh negatif.',
         ]);
 
         Unit::create($validated);
@@ -59,7 +69,18 @@ class UnitController extends Controller
             'tipe' => ['required', 'in:kamar,rumah'],
             'nominal_iuran' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'in:terisi,kosong'],
+        ], [
+            'nama_unit.required' => 'Nama unit wajib diisi.',
+            'nama_unit.unique' => 'Nama unit sudah digunakan.',
+            'nominal_iuran.required' => 'Nominal iuran wajib diisi.',
+            'nominal_iuran.integer' => 'Nominal iuran harus berupa angka bulat.',
+            'nominal_iuran.min' => 'Nominal iuran tidak boleh negatif.',
         ]);
+
+        if ($validated['status'] === 'kosong' && $unit->users()->exists()) {
+            return redirect()->route('units.index')
+                ->with('error', "Status {$unit->nama_unit} tidak dapat diubah menjadi kosong karena masih dihuni.");
+        }
 
         $unit->update($validated);
 

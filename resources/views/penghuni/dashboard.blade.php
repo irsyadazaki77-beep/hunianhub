@@ -7,7 +7,7 @@
 @if (Auth::user()->status_lapor_rt !== 'tercatat_rt')
     <div class="saas-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-start border-4 border-primary">
         <div class="d-flex align-items-center gap-3">
-            <span class="bg-primary-subtle text-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+            <span class="bg-primary-subtle text-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
                 <i class="bi bi-person-vcard fs-5"></i>
             </span>
             <div>
@@ -27,7 +27,9 @@
                 </div>
             </div>
         </div>
-        <a href="{{ route('profile.edit') }}" class="btn btn-primary btn-sm fw-semibold">Lengkapi di Profil</a>
+        <a href="{{ route('profile.edit') }}" class="btn btn-primary btn-sm fw-semibold text-nowrap">
+            {{ Auth::user()->status_lapor_rt === 'menunggu_verifikasi' ? 'Lihat / Ubah Data di Profil' : 'Lengkapi di Profil' }}
+        </a>
     </div>
 @endif
 

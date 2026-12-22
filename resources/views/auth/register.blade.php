@@ -10,7 +10,7 @@
                 <div class="row g-0">
                     <div class="col-md-4 auth-split-panel text-white p-4 p-md-5 d-flex flex-column justify-content-between">
                         <div>
-                            <span class="badge bg-primary mb-3">Wajib Lapor 1x24 Jam &middot; Permendagri 74/2022</span>
+                            <span class="badge bg-primary mb-3 text-wrap text-start lh-sm">Wajib Lapor 1x24 Jam &middot; Permendagri 74/2022</span>
                             <h4 class="fw-bold mb-2">Registrasi &amp; Lapor Diri</h4>
                             <p class="small text-white-50 mb-0">
                                 Daftarkan akun penghuni sekaligus lengkapi data penduduk nonpermanen (NIK, asal daerah, &amp; kontak darurat) untuk pendataan RT/RW.
@@ -39,23 +39,32 @@
                             @csrf
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
-                                    <label for="name" class="form-label small fw-semibold">Nama Lengkap</label>
-                                    <input type="text" class="form-control" id="name" name="name" value="{{ old('name') }}" placeholder="Sesuai KTP" required>
+                                    <label for="name" class="form-label small fw-semibold">Nama Lengkap <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" placeholder="Sesuai KTP" required>
+                                    @error('name')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="email" class="form-label small fw-semibold">Email</label>
-                                    <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required>
+                                    <label for="email" class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                                    <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required>
+                                    @error('email')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
                                 </div>
                             </div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
                                     <label for="no_hp" class="form-label small fw-semibold">No. HP / WhatsApp</label>
-                                    <input type="text" class="form-control" id="no_hp" name="no_hp" value="{{ old('no_hp') }}" placeholder="0812xxxxxxxx">
+                                    <input type="text" class="form-control @error('no_hp') is-invalid @enderror" id="no_hp" name="no_hp" value="{{ old('no_hp') }}" placeholder="0812xxxxxxxx">
+                                    @error('no_hp')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
                                 </div>
                                 <div class="col-md-6">
                                     <label for="unit_id" class="form-label small fw-semibold">Pilih Unit / Kamar</label>
-                                    <select class="form-select" id="unit_id" name="unit_id">
+                                    <select class="form-select @error('unit_id') is-invalid @enderror" id="unit_id" name="unit_id">
                                         <option value="">-- Pilih nanti / Belum ada --</option>
                                         @foreach ($units as $unit)
                                             <option value="{{ $unit->id }}" @selected(old('unit_id', $selectedUnitId ?? '') == $unit->id)>
@@ -63,6 +72,9 @@
                                             </option>
                                         @endforeach
                                     </select>
+                                    @error('unit_id')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
                                 </div>
                             </div>
 
@@ -73,38 +85,63 @@
                                 <div class="row g-3 mb-2">
                                     <div class="col-md-6">
                                         <label for="nik" class="form-label small fw-semibold">NIK (16 Digit)</label>
-                                        <input type="text" class="form-control" id="nik" name="nik" value="{{ old('nik') }}" maxlength="16" placeholder="3578xxxxxxxxxxxx">
+                                        <input type="text" class="form-control @error('nik') is-invalid @enderror" id="nik" name="nik" value="{{ old('nik') }}" minlength="16" maxlength="16" pattern="[0-9]{16}" inputmode="numeric" placeholder="3578xxxxxxxxxxxx">
+                                        @error('nik')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
                                     </div>
                                     <div class="col-md-6">
                                         <label for="asal_daerah" class="form-label small fw-semibold">Asal Kota / Kabupaten</label>
-                                        <input type="text" class="form-control" id="asal_daerah" name="asal_daerah" value="{{ old('asal_daerah') }}" placeholder="Contoh: Malang, Jawa Timur">
+                                        <input type="text" class="form-control @error('asal_daerah') is-invalid @enderror" id="asal_daerah" name="asal_daerah" value="{{ old('asal_daerah') }}" placeholder="Contoh: Malang, Jawa Timur">
+                                        @error('asal_daerah')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
                                     </div>
                                 </div>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="status_penghuni" class="form-label small fw-semibold">Status</label>
-                                        <select class="form-select" id="status_penghuni" name="status_penghuni">
+                                        <select class="form-select @error('status_penghuni') is-invalid @enderror" id="status_penghuni" name="status_penghuni">
                                             <option value="">-- Pilih Status --</option>
                                             <option value="mahasiswa" @selected(old('status_penghuni') === 'mahasiswa')>Mahasiswa</option>
                                             <option value="pekerja" @selected(old('status_penghuni') === 'pekerja')>Pekerja</option>
                                             <option value="lainnya" @selected(old('status_penghuni') === 'lainnya')>Lainnya</option>
                                         </select>
+                                        @error('status_penghuni')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
                                     </div>
                                     <div class="col-md-6">
                                         <label for="kontak_darurat" class="form-label small fw-semibold">Kontak Darurat (Orang Tua/Wali)</label>
-                                        <input type="text" class="form-control" id="kontak_darurat" name="kontak_darurat" value="{{ old('kontak_darurat') }}" placeholder="0812xxxxxxxx (Ibu)">
+                                        <input type="text" class="form-control @error('kontak_darurat') is-invalid @enderror" id="kontak_darurat" name="kontak_darurat" value="{{ old('kontak_darurat') }}" placeholder="0812xxxxxxxx (Ibu)">
+                                        @error('kontak_darurat')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
                                     </div>
                                 </div>
                             </div>
 
                             <div class="row g-3 mb-4">
                                 <div class="col-md-6">
-                                    <label for="password" class="form-label small fw-semibold">Password</label>
-                                    <input type="password" class="form-control" id="password" name="password" placeholder="Min. 6 karakter" required>
+                                    <label for="password" class="form-label small fw-semibold">Password <span class="text-danger">*</span></label>
+                                    <div class="input-group has-validation">
+                                        <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" placeholder="Min. 6 karakter" required>
+                                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Tampilkan password">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        @error('password')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="password_confirmation" class="form-label small fw-semibold">Konfirmasi Password</label>
-                                    <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" placeholder="Ulangi password" required>
+                                    <label for="password_confirmation" class="form-label small fw-semibold">Konfirmasi Password <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" placeholder="Ulangi password" required>
+                                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="password_confirmation" aria-label="Tampilkan konfirmasi password">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">

@@ -97,6 +97,10 @@
             </div>
 
             <div class="pt-3 border-top mt-3 d-grid gap-2">
+                <a href="{{ route('admin.penghuni.index', ['status_lapor_rt' => 'menunggu_verifikasi']) }}" class="btn btn-light border btn-sm fw-medium d-flex justify-content-between align-items-center">
+                    <span>Verifikasi RT/RW</span>
+                    <span class="badge {{ ($stats['penghuni_menunggu'] ?? 0) > 0 ? 'bg-warning text-dark' : 'bg-secondary' }} rounded-pill">{{ $stats['penghuni_menunggu'] ?? 0 }}</span>
+                </a>
                 <a href="{{ route('penanganan.dashboard') }}" class="btn btn-light border btn-sm fw-medium">
                     Kelola Tracking &amp; Penanganan
                 </a>

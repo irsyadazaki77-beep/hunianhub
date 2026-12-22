@@ -23,6 +23,10 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
         ]);
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
@@ -53,7 +57,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'no_hp' => ['nullable', 'string', 'max:20'],
-            'nik' => ['nullable', 'digits:16'],
+            'nik' => ['nullable', 'digits:16', 'unique:users,nik'],
             'asal_daerah' => ['nullable', 'string', 'max:100'],
             'status_penghuni' => ['nullable', 'in:mahasiswa,pekerja,lainnya'],
             'kontak_darurat' => ['nullable', 'string', 'max:50'],
@@ -63,11 +67,21 @@ class AuthController extends Controller
             ],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.',
             'nik.digits' => 'NIK harus tepat 16 digit angka.',
+            'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
             'unit_id.exists' => 'Unit yang dipilih sudah terisi atau tidak tersedia.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $sudahLapor = ! empty($validated['nik']) && ! empty($validated['asal_daerah']);
+        $hasNik = ! empty($validated['nik']);
+        $hasAsal = ! empty($validated['asal_daerah']);
+        $sudahLapor = $hasNik && $hasAsal;
 
         $user = DB::transaction(function () use ($validated, $sudahLapor) {
             if (! empty($validated['unit_id'])) {
@@ -93,7 +107,12 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('dashboard');
+        $redirect = redirect()->route('penghuni.dashboard');
+        if ($hasNik xor $hasAsal) {
+            return $redirect->with('warning', 'Akun berhasil dibuat, namun data lapor diri RT/RW belum lengkap. Lengkapi NIK dan Asal Daerah di Profil Saya.');
+        }
+
+        return $redirect->with('success', 'Registrasi berhasil! Selamat datang di HunianHub.');
     }
 
     public function logout(Request $request): RedirectResponse
