@@ -1,6 +1,7 @@
 @extends('penanganan.layouts.app')
 
 @section('title', 'Riwayat Penanganan')
+@section('page_title', 'Riwayat Penanganan')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
@@ -59,7 +60,7 @@
         </div>
 
         <div class="table-responsive">
-            <table id="tabelRiwayat" class="table table-striped table-hover align-middle w-100">
+            <table id="tabelRiwayat" data-ajax-url="{{ route('penanganan.riwayat.data') }}" class="table table-striped table-hover align-middle w-100">
                 <thead class="table-light">
                     <tr>
                         <th>#</th>
@@ -77,51 +78,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    $(function () {
-        const table = $('#tabelRiwayat').DataTable({
-            processing: true,
-            serverSide: true,
-            ajax: {
-                url: @json(route('penanganan.riwayat.data')),
-                data: function (d) {
-                    d.status_update = $('#filterStatus').val();
-                    d.unit_id = $('#filterUnit').val();
-                    d.tanggal_mulai = $('#filterMulai').val();
-                    d.tanggal_selesai = $('#filterSelesai').val();
-                }
-            },
-            columns: [
-                { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
-                { data: 'tiket_judul', name: 'tiketLaporan.judul', orderable: false },
-                { data: 'unit_nama', name: 'tiketLaporan.unit.nama_unit', orderable: false },
-                { data: 'status_update', name: 'status_update' },
-                { data: 'catatan', name: 'catatan' },
-                { data: 'admin_nama', name: 'admin.name', orderable: false },
-                { data: 'created_at', name: 'created_at' },
-                { data: 'aksi', name: 'aksi', orderable: false, searchable: false }
-            ],
-            order: [[6, 'desc']],
-            language: {
-                search: 'Cari:',
-                lengthMenu: 'Tampilkan _MENU_ data',
-                info: 'Menampilkan _START_ - _END_ dari _TOTAL_ riwayat',
-                infoEmpty: 'Tidak ada data riwayat',
-                zeroRecords: 'Data tidak ditemukan',
-                processing: 'Memuat data...'
-            }
-        });
-
-        $('#filterStatus, #filterUnit, #filterMulai, #filterSelesai').on('change', function () {
-            table.ajax.reload();
-        });
-
-        $('#btnResetFilter').on('click', function () {
-            $('#filterStatus, #filterUnit, #filterMulai, #filterSelesai').val('');
-            table.ajax.reload();
-        });
-    });
-</script>
-@endpush

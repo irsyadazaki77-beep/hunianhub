@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateRiwayatPenangananRequest;
 use App\Models\RiwayatPenanganan;
 use App\Models\TiketLaporan;
 use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,8 +59,38 @@ class RiwayatPenangananController extends Controller
 
                 return '<a href="'.$url.'" class="fw-semibold text-decoration-none">'.e($tiket->judul).'</a>';
             })
+            ->filterColumn('tiket_judul', function ($q, string $keyword) {
+                $q->whereHas('tiketLaporan', fn ($t) => $t->where('judul', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('tiket_judul', function ($q, string $order) {
+                $q->orderBy(
+                    TiketLaporan::select('judul')->whereColumn('tiket_laporans.id', 'riwayat_penanganans.tiket_laporan_id')->limit(1),
+                    $order
+                );
+            })
             ->addColumn('unit_nama', fn (RiwayatPenanganan $riwayat) => e($riwayat->tiketLaporan?->unit?->nama_unit ?? '-'))
+            ->filterColumn('unit_nama', function ($q, string $keyword) {
+                $q->whereHas('tiketLaporan.unit', fn ($u) => $u->where('nama_unit', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('unit_nama', function ($q, string $order) {
+                $q->orderBy(
+                    Unit::select('units.nama_unit')
+                        ->join('tiket_laporans', 'tiket_laporans.unit_id', '=', 'units.id')
+                        ->whereColumn('tiket_laporans.id', 'riwayat_penanganans.tiket_laporan_id')
+                        ->limit(1),
+                    $order
+                );
+            })
             ->addColumn('admin_nama', fn (RiwayatPenanganan $riwayat) => e($riwayat->admin?->name ?? '-'))
+            ->filterColumn('admin_nama', function ($q, string $keyword) {
+                $q->whereHas('admin', fn ($a) => $a->where('name', 'like', "%{$keyword}%"));
+            })
+            ->orderColumn('admin_nama', function ($q, string $order) {
+                $q->orderBy(
+                    User::select('name')->whereColumn('users.id', 'riwayat_penanganans.admin_id')->limit(1),
+                    $order
+                );
+            })
             ->editColumn('status_update', fn (RiwayatPenanganan $riwayat) => $this->badgeStatus($riwayat->status_update))
             ->editColumn('catatan', fn (RiwayatPenanganan $riwayat) => e(Str::limit($riwayat->catatan, 65)))
             ->editColumn('created_at', fn (RiwayatPenanganan $riwayat) => $riwayat->created_at?->format('d M Y H:i') ?? '-')
@@ -71,7 +102,7 @@ class RiwayatPenangananController extends Controller
                 if ($user->role === 'admin') {
                     $editUrl = route('penanganan.riwayat.edit', $riwayat);
                     $deleteUrl = route('penanganan.riwayat.destroy', $riwayat);
-                    $buttons .= '<a href="'.$editUrl.'" class="btn btn-outline-warning" title="Edit"><i class="bi bi-pencil"></i></a>';
+                    $buttons .= '<a href="'.$editUrl.'" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>';
                     $buttons .= '<form action="'.$deleteUrl.'" method="POST" class="d-inline form-confirm" data-title="Hapus Riwayat?" data-text="Catatan riwayat penanganan ini akan dihapus permanen." data-confirm-text="Ya, Hapus">'
                         .csrf_field()
                         .method_field('DELETE')
@@ -237,9 +268,9 @@ class RiwayatPenangananController extends Controller
     private function badgeStatus(string $status): string
     {
         return match ($status) {
-            'pending' => '<span class="badge bg-warning text-dark">Pending</span>',
-            'proses' => '<span class="badge bg-info text-dark">Diproses</span>',
-            'selesai' => '<span class="badge bg-success">Selesai</span>',
+            'pending' => '<span class="status-pill status-pill-warning text-nowrap"><span class="dot"></span>Pending</span>',
+            'proses' => '<span class="status-pill status-pill-info text-nowrap"><span class="dot"></span>Diproses</span>',
+            'selesai' => '<span class="status-pill status-pill-success text-nowrap"><span class="dot"></span>Selesai</span>',
             default => '<span class="badge bg-secondary">'.e($status).'</span>',
         };
     }

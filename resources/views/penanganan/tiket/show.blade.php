@@ -29,12 +29,9 @@
         z-index: -1;
     }
 
-    .tracking-step.step-completed:not(:last-child)::after {
-        background-color: #0d6efd;
-    }
-
+    .tracking-step.step-completed:not(:last-child)::after,
     .tracking-step.step-completed-success:not(:last-child)::after {
-        background-color: #198754;
+        background-color: #2f5e4e;
     }
 
     .tracking-step-circle {
@@ -52,16 +49,11 @@
         box-shadow: 0 0 0 2px #dee2e6;
     }
 
-    .tracking-step.step-active .tracking-step-circle {
-        background-color: #0d6efd;
-        color: #fff;
-        box-shadow: 0 0 0 2px #0d6efd;
-    }
-
+    .tracking-step.step-active .tracking-step-circle,
     .tracking-step.step-success .tracking-step-circle {
-        background-color: #198754;
+        background-color: #2f5e4e;
         color: #fff;
-        box-shadow: 0 0 0 2px #198754;
+        box-shadow: 0 0 0 2px #2f5e4e;
     }
 </style>
 @endpush
@@ -278,7 +270,7 @@
 
                         @if (auth()->user()->role === 'admin')
                             <div class="d-flex gap-2 mt-2">
-                                <a href="{{ route('penanganan.riwayat.edit', $riwayat) }}" class="btn btn-sm btn-outline-warning">
+                                <a href="{{ route('penanganan.riwayat.edit', $riwayat) }}" class="btn btn-sm btn-outline-secondary">
                                     <i class="bi bi-pencil me-1"></i>Edit
                                 </a>
                                 <form action="{{ route('penanganan.riwayat.destroy', $riwayat) }}" method="POST" class="form-confirm" data-title="Hapus Riwayat?" data-text="Catatan ini akan dihapus permanen." data-confirm-text="Ya, Hapus">

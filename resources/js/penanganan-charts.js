@@ -1,4 +1,4 @@
-import Chart from 'chart.js/auto';
+﻿import Chart from 'chart.js/auto';
 
 document.addEventListener('DOMContentLoaded', () => {
     const canvases = document.querySelectorAll('canvas[data-chart]');
