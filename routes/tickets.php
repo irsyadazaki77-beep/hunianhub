@@ -16,4 +16,5 @@ Route::middleware('auth')->group(function () {
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
     Route::get('tickets/{ticket}/photo', [TicketController::class, 'photo'])->name('tickets.photo');
+    Route::get('tickets/{ticket}/download', [TicketController::class, 'photo'])->name('tickets.download');
 });
