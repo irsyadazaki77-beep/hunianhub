@@ -43,7 +43,7 @@
             <div class="text-muted small mb-1">Tagihan Perlu Verifikasi</div>
             <div class="d-flex align-items-baseline justify-content-between">
                 <span class="fs-3 fw-bold tabular-nums">{{ $stats['iuran_menunggu'] }}</span>
-                <span class="status-pill status-pill-warning">
+                <span class="status-pill status-pill-success">
                     <span class="dot"></span>{{ $stats['iuran_lunas'] }} lunas
                 </span>
             </div>

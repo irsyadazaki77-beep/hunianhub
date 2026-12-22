@@ -20,6 +20,8 @@ class TerasAssistantController extends Controller
 
     private const MAX_HISTORY = 6;
 
+    private const MAX_UI_HISTORY = 20;
+
     private const MAX_ASSISTANT_HISTORY_CHARS = 280;
 
     private const MAX_OUTPUT_TOKENS = 260;
@@ -243,7 +245,7 @@ class TerasAssistantController extends Controller
             'mode' => 'local',
             'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
         ];
-        $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_HISTORY));
+        $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_UI_HISTORY));
 
         return response()->json([
             'status' => 'created',
@@ -253,6 +255,40 @@ class TerasAssistantController extends Controller
             'reply' => "Siap! Laporan **{$ticketCode}** ({$ticket->judul}) sudah Teras kirim ke pengelola dengan status `pending`.",
             'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
         ], 201);
+    }
+
+    public function cancelDraft(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'draft_id' => ['nullable', 'string', 'max:64'],
+            'message_index' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $history = $request->session()->get(self::SESSION_KEY, []);
+        $draftId = $validated['draft_id'] ?? null;
+        $updated = false;
+
+        if ($draftId !== null && $draftId !== '') {
+            foreach ($history as $i => $item) {
+                if (($item['draft']['draft_id'] ?? null) === $draftId) {
+                    $history[$i]['draft']['canceled'] = true;
+                    $updated = true;
+                    break;
+                }
+            }
+        }
+
+        $idx = $validated['message_index'] ?? null;
+        if (! $updated && $idx !== null && isset($history[$idx]['draft'])) {
+            $history[$idx]['draft']['canceled'] = true;
+            $updated = true;
+        }
+
+        if ($updated) {
+            $request->session()->put(self::SESSION_KEY, $history);
+        }
+
+        return response()->json(['status' => 'canceled']);
     }
 
     public function reset(Request $request): JsonResponse
@@ -305,7 +341,7 @@ class TerasAssistantController extends Controller
             'draft' => $draft,
             'prompt' => $userMessage,
         ];
-        $trimmed = array_slice($history, -self::MAX_HISTORY);
+        $trimmed = array_slice($history, -self::MAX_UI_HISTORY);
         $request->session()->put(self::SESSION_KEY, $trimmed);
 
         return response()->json([

@@ -162,7 +162,8 @@ class TerasAssistantTest extends TestCase
             ->postJson(route('teras.chat'), ['message' => 'Rekap keuangan iuran'])
             ->assertOk()
             ->assertJson(['mode' => 'local'])
-            ->assertSee('Sudah masuk (lunas)');
+            ->assertSee('Sudah masuk (lunas)')
+            ->assertJsonFragment(['label' => 'Kelola Tagihan', 'url' => route('tagihan.index')]);
 
         $this->actingAs($admin)
             ->postJson(route('teras.chat'), ['message' => 'Ada unit kosong?'])
@@ -241,5 +242,29 @@ class TerasAssistantTest extends TestCase
         $matched = collect($history)->first(fn ($item) => ($item['draft']['draft_id'] ?? null) === $draftId);
         $this->assertNotNull($matched);
         $this->assertNotEmpty($matched['draft']['sent_ticket_code'] ?? null);
+    }
+
+    public function test_penghuni_can_cancel_draft_and_persist_in_session(): void
+    {
+        $user = User::factory()->create(['role' => 'penghuni']);
+
+        $this->actingAs($user)
+            ->withSession([
+                'teras_chat_history' => [[
+                    'role' => 'assistant',
+                    'content' => 'Draft siap.',
+                    'draft' => [
+                        'draft_id' => 'draft-abc-123',
+                        'judul' => 'AC kurang dingin',
+                        'kategori' => 'listrik',
+                        'deskripsi' => 'AC tidak dingin sejak siang.',
+                    ],
+                ]],
+            ])
+            ->postJson(route('teras.drafts.cancel'), ['draft_id' => 'draft-abc-123'])
+            ->assertOk()
+            ->assertJson(['status' => 'canceled']);
+
+        $this->assertTrue(session('teras_chat_history.0.draft.canceled', false));
     }
 }

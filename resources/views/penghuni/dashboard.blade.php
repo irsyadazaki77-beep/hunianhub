@@ -37,11 +37,13 @@
     <div class="col-sm-6 col-xl-3">
         <div class="saas-card p-3 h-100">
             <div class="text-muted small mb-1">Unit Saya</div>
-            <div class="d-flex align-items-baseline justify-content-between gap-2">
-                <span class="fs-5 fw-bold text-truncate">{{ $unit?->nama_unit ?? 'Belum Ada Unit' }}</span>
-                <span class="status-pill status-pill-success">
-                    <span class="dot"></span>{{ $unit ? ucfirst($unit->tipe) : 'Non-unit' }}
-                </span>
+            <div class="d-flex flex-column gap-1">
+                <span class="fs-6 fw-bold lh-sm">{{ $unit?->nama_unit ?? 'Belum Ada Unit' }}</span>
+                <div>
+                    <span class="status-pill status-pill-success">
+                        <span class="dot"></span>{{ $unit ? ucfirst($unit->tipe) : 'Non-unit' }}
+                    </span>
+                </div>
             </div>
         </div>
     </div>
@@ -72,7 +74,7 @@
             <div class="text-muted small mb-1">Tagihan Belum Lunas</div>
             <div class="d-flex align-items-baseline justify-content-between">
                 <span class="fs-3 fw-bold tabular-nums">{{ $stats['iuran_belum'] }}</span>
-                <span class="status-pill status-pill-warning">
+                <span class="status-pill status-pill-success">
                     <span class="dot"></span>{{ $stats['iuran_lunas'] }} lunas
                 </span>
             </div>
