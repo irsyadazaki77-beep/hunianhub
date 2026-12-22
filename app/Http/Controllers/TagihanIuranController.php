@@ -4,16 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTagihanIuranRequest;
 use App\Http\Requests\UpdateTagihanIuranRequest;
+use App\Http\Requests\UploadBuktiBayarRequest;
 use App\Models\TagihanIuran;
 use App\Models\Unit;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
-use App\Http\Requests\UploadBuktiBayarRequest;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class TagihanIuranController extends Controller
 {
@@ -231,13 +232,10 @@ class TagihanIuranController extends Controller
      */
     public function uploadBukti(UploadBuktiBayarRequest $request, TagihanIuran $tagihan): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'penghuni', 403, 'Hanya penghuni yang dapat mengunggah bukti pembayaran.');
-
         if ($tagihan->status === 'lunas') {
             return back()->with('error', 'Tagihan ini sudah lunas dan tidak dapat diubah.');
         }
 
-        // Hapus bukti lama jika penghuni mengunggah ulang
         if ($tagihan->bukti_bayar && Storage::disk('public')->exists($tagihan->bukti_bayar)) {
             Storage::disk('public')->delete($tagihan->bukti_bayar);
         }
@@ -302,16 +300,91 @@ class TagihanIuranController extends Controller
     }
 
     /**
-     * Cetak kuitansi tagihan dalam format PDF (DomPDF).
+     * Cetak / unduh Kuitansi Pembayaran PDF (Admin & Penghuni pemilik, khusus status Lunas).
      */
-    public function cetakPdf(TagihanIuran $tagihan): Response
+    public function kuitansiPdf(Request $request, TagihanIuran $tagihan): Response|RedirectResponse
     {
         $this->ensureCanAccess($tagihan);
+
+        if ($tagihan->status !== 'lunas') {
+            return redirect()
+                ->route('tagihan.show', $tagihan)
+                ->with('error', 'Kuitansi hanya dapat dicetak untuk tagihan yang sudah Lunas.');
+        }
+
         $tagihan->load(['unit', 'user']);
 
-        $pdf = Pdf::loadView('tagihan.pdf', compact('tagihan'));
+        $nomorKuitansi = 'KWT-'
+            .$tagihan->created_at->format('Ym').'-'
+            .str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT);
 
-        return $pdf->download('kuitansi-hunianhub-' . str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT) . '.pdf');
+        $pdf = Pdf::loadView('tagihan.pdf.kuitansi', [
+            'tagihan' => $tagihan,
+            'nomorKuitansi' => $nomorKuitansi,
+            'dicetakPada' => now(),
+        ])->setPaper('a5', 'landscape');
+
+        $namaFile = 'kuitansi-'.Str::slug($tagihan->unit->nama_unit.'-'.$tagihan->periode).'.pdf';
+
+        return $request->boolean('preview')
+            ? $pdf->stream($namaFile)
+            : $pdf->download($namaFile);
+    }
+
+    /**
+     * Alias kompatibilitas dengan route lama / dashboard penghuni.
+     */
+    public function cetakPdf(Request $request, TagihanIuran $tagihan): Response|RedirectResponse
+    {
+        return $this->kuitansiPdf($request, $tagihan);
+    }
+
+    /**
+     * Cetak / unduh Laporan Rekap Tagihan Bulanan PDF (khusus Admin).
+     */
+    public function laporanPdf(Request $request): Response
+    {
+        $this->ensureAdmin();
+
+        $periode = $request->filled('periode') ? $request->string('periode')->toString() : null;
+        $status = $request->filled('status') ? $request->string('status')->toString() : null;
+
+        $tagihans = TagihanIuran::with(['unit', 'user'])
+            ->when($periode, fn ($q) => $q->where('periode', $periode))
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->orderByDesc('periode')
+            ->orderBy('unit_id')
+            ->get();
+
+        $totalNominal = $tagihans->sum('nominal');
+        $totalLunas = $tagihans->where('status', 'lunas')->sum('nominal');
+        $totalBelumLunas = $tagihans->where('status', '!=', 'lunas')->sum('nominal');
+
+        $ringkasan = [
+            'jumlah_tagihan' => $tagihans->count(),
+            'jumlah_lunas' => $tagihans->where('status', 'lunas')->count(),
+            'jumlah_menunggu' => $tagihans->where('status', 'menunggu_verifikasi')->count(),
+            'jumlah_belum_bayar' => $tagihans->where('status', 'belum_bayar')->count(),
+            'total_nominal' => $totalNominal,
+            'total_lunas' => $totalLunas,
+            'total_belum_lunas' => $totalBelumLunas,
+            'persentase_lunas' => $totalNominal > 0 ? round(($totalLunas / $totalNominal) * 100, 1) : 0,
+        ];
+
+        $pdf = Pdf::loadView('tagihan.pdf.laporan', [
+            'tagihans' => $tagihans,
+            'periode' => $periode ?? 'Semua Periode',
+            'statusFilter' => $status,
+            'ringkasan' => $ringkasan,
+            'dicetakOleh' => $request->user()->name,
+            'dicetakPada' => now(),
+        ])->setPaper('a4', 'portrait');
+
+        $namaFile = 'laporan-tagihan-'.Str::slug($periode ?? 'semua-periode').'.pdf';
+
+        return $request->boolean('preview')
+            ? $pdf->stream($namaFile)
+            : $pdf->download($namaFile);
     }
 
     /**
@@ -329,7 +402,7 @@ class TagihanIuranController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->role !== 'admin' && $tagihan->user_id !== $user->id) {
+        if ($user->role !== 'admin' && (int) $tagihan->user_id !== (int) $user->id) {
             abort(403, 'Anda tidak memiliki akses ke tagihan ini.');
         }
     }

@@ -192,16 +192,25 @@
                 </div>
             @endif
 
-            {{-- Status Lunas (Tombol Cetak Kuitansi PDF akan ditambahkan di Tahap 6) --}}
+            {{-- Status Lunas & Tombol Cetak Kuitansi PDF --}}
             @if ($tagihan->status === 'lunas')
                 <div class="card border-success border-opacity-25 bg-success-subtle shadow-sm">
                     <div class="card-body">
                         <h6 class="fw-bold text-success mb-1">
                             <i class="bi bi-patch-check-fill me-1"></i> Pembayaran Lunas
                         </h6>
-                        <p class="small text-success-emphasis mb-0">
+                        <p class="small text-success-emphasis mb-3">
                             Tagihan ini telah terverifikasi lunas pada {{ $tagihan->tanggal_bayar?->format('d M Y, H:i') ?? '-' }}.
                         </p>
+                        <div class="d-grid gap-2">
+                            <a href="{{ route('tagihan.kuitansi-pdf', $tagihan) }}" class="btn btn-success btn-sm">
+                                <i class="bi bi-download me-1"></i> Download Kuitansi PDF
+                            </a>
+                            <a href="{{ route('tagihan.kuitansi-pdf', [$tagihan, 'preview' => 1]) }}"
+                               target="_blank" class="btn btn-outline-success btn-sm bg-white">
+                                <i class="bi bi-eye me-1"></i> Preview Kuitansi di Browser
+                            </a>
+                        </div>
                     </div>
                 </div>
             @endif
