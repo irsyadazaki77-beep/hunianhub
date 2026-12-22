@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RiwayatHunian;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,8 @@ class AuthController extends Controller
             'asal_daerah' => ['nullable', 'string', 'max:100'],
             'status_penghuni' => ['nullable', 'in:mahasiswa,pekerja,lainnya'],
             'kontak_darurat' => ['nullable', 'string', 'max:50'],
+            'tanggal_masuk' => ['nullable', 'date'],
+            'estimasi_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_masuk'],
             'unit_id' => [
                 'nullable',
                 Rule::exists('units', 'id')->where('status', 'kosong'),
@@ -73,6 +76,7 @@ class AuthController extends Controller
             'email.unique' => 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.',
             'nik.digits' => 'NIK harus tepat 16 digit angka.',
             'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
+            'estimasi_selesai.after_or_equal' => 'Estimasi selesai harus sama atau setelah tanggal masuk.',
             'unit_id.exists' => 'Unit yang dipilih sudah terisi atau tidak tersedia.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 6 karakter.',
@@ -82,15 +86,16 @@ class AuthController extends Controller
         $hasNik = ! empty($validated['nik']);
         $hasAsal = ! empty($validated['asal_daerah']);
         $sudahLapor = $hasNik && $hasAsal;
+        $tanggalMasuk = $validated['tanggal_masuk'] ?? now()->toDateString();
 
-        $user = DB::transaction(function () use ($validated, $sudahLapor) {
+        $user = DB::transaction(function () use ($validated, $sudahLapor, $tanggalMasuk) {
             if (! empty($validated['unit_id'])) {
                 $unit = Unit::query()->lockForUpdate()->find($validated['unit_id']);
                 abort_if(! $unit || $unit->status !== 'kosong', 422, 'Unit yang dipilih sudah terisi.');
                 $unit->update(['status' => 'terisi']);
             }
 
-            return User::create([
+            $createdUser = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'no_hp' => $validated['no_hp'] ?? null,
@@ -98,11 +103,25 @@ class AuthController extends Controller
                 'asal_daerah' => $validated['asal_daerah'] ?? null,
                 'status_penghuni' => $validated['status_penghuni'] ?? null,
                 'kontak_darurat' => $validated['kontak_darurat'] ?? null,
+                'tanggal_masuk' => $tanggalMasuk,
+                'estimasi_selesai' => $validated['estimasi_selesai'] ?? null,
                 'status_lapor_rt' => $sudahLapor ? 'menunggu_verifikasi' : 'belum_lapor',
                 'unit_id' => $validated['unit_id'] ?? null,
                 'role' => 'penghuni',
                 'password' => $validated['password'],
             ]);
+
+            if (! empty($validated['unit_id'])) {
+                RiwayatHunian::create([
+                    'unit_id' => $validated['unit_id'],
+                    'user_id' => $createdUser->id,
+                    'tanggal_masuk' => $tanggalMasuk,
+                    'status' => 'aktif',
+                    'catatan' => 'Registrasi awal penghuni',
+                ]);
+            }
+
+            return $createdUser;
         });
 
         Auth::login($user);

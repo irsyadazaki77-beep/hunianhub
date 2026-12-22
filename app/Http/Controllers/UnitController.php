@@ -6,6 +6,7 @@ use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class UnitController extends Controller
@@ -32,8 +33,12 @@ class UnitController extends Controller
     {
         abort_unless(Auth::user()->role === 'admin', 403);
 
-        $unit->load(['users' => fn ($q) => $q->orderBy('name')])
-            ->loadCount(['tiketLaporans', 'tagihanIurans']);
+        $unit->load([
+            'users' => fn ($q) => $q->orderBy('name'),
+            'tiketLaporans' => fn ($q) => $q->with('user')->latest()->take(10),
+            'tagihanIurans' => fn ($q) => $q->with('user')->latest()->take(10),
+            'riwayatHunians' => fn ($q) => $q->with('user')->latest('tanggal_masuk')->take(10),
+        ])->loadCount(['tiketLaporans', 'tagihanIurans']);
 
         return view('units.show', compact('unit'));
     }
@@ -47,13 +52,25 @@ class UnitController extends Controller
             'tipe' => ['required', 'in:kamar,rumah'],
             'nominal_iuran' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'in:terisi,kosong'],
+            'luas_m2' => ['nullable', 'integer', 'min:1', 'max:2000'],
+            'kapasitas' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'fasilitas' => ['nullable', 'string', 'max:500'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'nama_unit.required' => 'Nama unit wajib diisi.',
             'nama_unit.unique' => 'Nama unit sudah digunakan.',
             'nominal_iuran.required' => 'Nominal iuran wajib diisi.',
             'nominal_iuran.integer' => 'Nominal iuran harus berupa angka bulat.',
             'nominal_iuran.min' => 'Nominal iuran tidak boleh negatif.',
+            'foto.image' => 'Foto unit harus berupa gambar.',
+            'foto.max' => 'Ukuran foto unit maksimal 2 MB.',
         ]);
+
+        if ($request->hasFile('foto')) {
+            $validated['foto_path'] = $request->file('foto')->store('units', 'public');
+        }
+        unset($validated['foto']);
+        $validated['kapasitas'] = $validated['kapasitas'] ?? 1;
 
         Unit::create($validated);
 
@@ -65,22 +82,37 @@ class UnitController extends Controller
         abort_unless(Auth::user()->role === 'admin', 403);
 
         $validated = $request->validate([
-            'nama_unit' => ['required', 'string', 'max:100', 'unique:units,nama_unit,' . $unit->id],
+            'nama_unit' => ['required', 'string', 'max:100', 'unique:units,nama_unit,'.$unit->id],
             'tipe' => ['required', 'in:kamar,rumah'],
             'nominal_iuran' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'in:terisi,kosong'],
+            'luas_m2' => ['nullable', 'integer', 'min:1', 'max:2000'],
+            'kapasitas' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'fasilitas' => ['nullable', 'string', 'max:500'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'nama_unit.required' => 'Nama unit wajib diisi.',
             'nama_unit.unique' => 'Nama unit sudah digunakan.',
             'nominal_iuran.required' => 'Nominal iuran wajib diisi.',
             'nominal_iuran.integer' => 'Nominal iuran harus berupa angka bulat.',
             'nominal_iuran.min' => 'Nominal iuran tidak boleh negatif.',
+            'foto.image' => 'Foto unit harus berupa gambar.',
+            'foto.max' => 'Ukuran foto unit maksimal 2 MB.',
         ]);
 
         if ($validated['status'] === 'kosong' && $unit->users()->exists()) {
             return redirect()->route('units.index')
                 ->with('error', "Status {$unit->nama_unit} tidak dapat diubah menjadi kosong karena masih dihuni.");
         }
+
+        if ($request->hasFile('foto')) {
+            if ($unit->foto_path && Storage::disk('public')->exists($unit->foto_path)) {
+                Storage::disk('public')->delete($unit->foto_path);
+            }
+            $validated['foto_path'] = $request->file('foto')->store('units', 'public');
+        }
+        unset($validated['foto']);
+        $validated['kapasitas'] = $validated['kapasitas'] ?? 1;
 
         $unit->update($validated);
 
@@ -94,6 +126,10 @@ class UnitController extends Controller
         if ($unit->users()->exists() || $unit->tiketLaporans()->exists() || $unit->tagihanIurans()->exists()) {
             return redirect()->route('units.index')
                 ->with('error', 'Unit tidak dapat dihapus karena masih memiliki data penghuni, laporan, atau tagihan.');
+        }
+
+        if ($unit->foto_path && Storage::disk('public')->exists($unit->foto_path)) {
+            Storage::disk('public')->delete($unit->foto_path);
         }
 
         $unit->delete();

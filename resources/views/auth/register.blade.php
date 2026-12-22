@@ -98,7 +98,7 @@
                                         @enderror
                                     </div>
                                 </div>
-                                <div class="row g-3">
+                                <div class="row g-3 mb-2">
                                     <div class="col-md-6">
                                         <label for="status_penghuni" class="form-label small fw-semibold">Status</label>
                                         <select class="form-select @error('status_penghuni') is-invalid @enderror" id="status_penghuni" name="status_penghuni">
@@ -115,6 +115,22 @@
                                         <label for="kontak_darurat" class="form-label small fw-semibold">Kontak Darurat (Orang Tua/Wali)</label>
                                         <input type="text" class="form-control @error('kontak_darurat') is-invalid @enderror" id="kontak_darurat" name="kontak_darurat" value="{{ old('kontak_darurat') }}" placeholder="0812xxxxxxxx (Ibu)">
                                         @error('kontak_darurat')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="tanggal_masuk" class="form-label small fw-semibold">Tanggal Masuk</label>
+                                        <input type="date" class="form-control @error('tanggal_masuk') is-invalid @enderror" id="tanggal_masuk" name="tanggal_masuk" value="{{ old('tanggal_masuk', now()->toDateString()) }}">
+                                        @error('tanggal_masuk')
+                                            <div class="invalid-feedback">{{ $message }}</div>
+                                        @enderror
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="estimasi_selesai" class="form-label small fw-semibold">Estimasi Masa Tinggal s.d.</label>
+                                        <input type="date" class="form-control @error('estimasi_selesai') is-invalid @enderror" id="estimasi_selesai" name="estimasi_selesai" value="{{ old('estimasi_selesai') }}">
+                                        @error('estimasi_selesai')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
                                     </div>

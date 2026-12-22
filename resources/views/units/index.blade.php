@@ -37,6 +37,7 @@
                         <th>Nama Unit</th>
                         <th>Tipe</th>
                         <th>Nominal Iuran</th>
+                        <th>Kapasitas / Luas</th>
                         <th>Status</th>
                         <th>Penghuni</th>
                         <th class="text-end">Aksi</th>
@@ -49,15 +50,33 @@
                         @endphp
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td class="fw-semibold">{{ $unit->nama_unit }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if ($unit->foto_path)
+                                        <img src="{{ asset('storage/' . $unit->foto_path) }}" alt="{{ $unit->nama_unit }}" class="rounded object-fit-cover flex-shrink-0" style="width: 40px; height: 40px;">
+                                    @endif
+                                    <div>
+                                        <div class="fw-semibold">{{ $unit->nama_unit }}</div>
+                                        @if (count($unit->fasilitasList()) > 0)
+                                            <div class="small text-muted">{{ implode(', ', array_slice($unit->fasilitasList(), 0, 3)) }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
                             <td><span class="badge bg-secondary text-uppercase">{{ $unit->tipe }}</span></td>
-                            <td class="tabular-nums">Rp {{ number_format($unit->nominal_iuran, 0, ',', '.') }}</td>
+                            <td class="tabular-nums text-nowrap">Rp {{ number_format($unit->nominal_iuran, 0, ',', '.') }}</td>
+                            <td class="small text-muted text-nowrap">
+                                {{ $unit->kapasitas ?? 1 }} org
+                                @if ($unit->luas_m2)
+                                    &middot; {{ $unit->luas_m2 }} m&sup2;
+                                @endif
+                            </td>
                             <td>
                                 <span class="badge {{ $unit->status === 'terisi' ? 'bg-success' : 'bg-warning text-dark' }} text-uppercase">
                                     {{ $unit->status }}
                                 </span>
                             </td>
-                            <td>{{ $unit->users_count }} orang</td>
+                            <td class="text-nowrap">{{ $unit->users_count }} orang</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('units.show', $unit) }}" class="btn btn-outline-info btn-sm" title="Detail Unit" aria-label="Detail Unit {{ $unit->nama_unit }}">
                                     <i class="bi bi-eye"></i>
@@ -82,7 +101,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Belum ada data unit yang cocok.</td>
+                            <td colspan="8" class="text-center text-muted py-4">Belum ada data unit yang cocok.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -95,7 +114,7 @@
 @foreach ($units as $unit)
     <div class="modal fade" id="editUnitModal{{ $unit->id }}" tabindex="-1" aria-labelledby="editUnitLabel{{ $unit->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form method="POST" action="{{ route('units.update', $unit) }}" class="modal-content bg-white shadow">
+            <form method="POST" action="{{ route('units.update', $unit) }}" enctype="multipart/form-data" class="modal-content bg-white shadow">
                 @csrf
                 @method('PUT')
                 <div class="modal-header">
@@ -126,9 +145,28 @@
                             @endif
                         </div>
                     </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Iuran (Rp) <span class="text-danger">*</span></label>
+                            <input type="number" name="nominal_iuran" class="form-control" value="{{ $unit->nominal_iuran }}" min="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Luas (m&sup2;)</label>
+                            <input type="number" name="luas_m2" class="form-control" value="{{ $unit->luas_m2 }}" min="1" placeholder="12">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Kapasitas</label>
+                            <input type="number" name="kapasitas" class="form-control" value="{{ $unit->kapasitas ?? 1 }}" min="1" max="20">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Fasilitas (pisahkan dengan koma)</label>
+                        <input type="text" name="fasilitas" class="form-control" value="{{ $unit->fasilitas }}" placeholder="AC, Wi-Fi, Kamar Mandi Dalam, Kasur">
+                    </div>
                     <div class="mb-1">
-                        <label class="form-label fw-semibold">Nominal Iuran (Rp) <span class="text-danger">*</span></label>
-                        <input type="number" name="nominal_iuran" class="form-control" value="{{ $unit->nominal_iuran }}" min="0" required>
+                        <label class="form-label fw-semibold">Foto Unit (Opsional)</label>
+                        <input type="file" name="foto" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+                        <div class="form-text small">Maks. 2 MB (JPG/PNG/WEBP).</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
@@ -143,7 +181,7 @@
 <!-- Create Modal -->
 <div class="modal fade" id="createUnitModal" tabindex="-1" aria-labelledby="createUnitLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" action="{{ route('units.store') }}" class="modal-content bg-white shadow">
+        <form method="POST" action="{{ route('units.store') }}" enctype="multipart/form-data" class="modal-content bg-white shadow">
             @csrf
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="createUnitLabel">Tambah Unit Baru</h5>
@@ -170,9 +208,28 @@
                         </select>
                     </div>
                 </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Iuran (Rp) <span class="text-danger">*</span></label>
+                        <input type="number" name="nominal_iuran" class="form-control" placeholder="850000" min="0" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Luas (m&sup2;)</label>
+                        <input type="number" name="luas_m2" class="form-control" min="1" placeholder="12">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Kapasitas</label>
+                        <input type="number" name="kapasitas" class="form-control" value="1" min="1" max="20">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Fasilitas (pisahkan dengan koma)</label>
+                    <input type="text" name="fasilitas" class="form-control" placeholder="AC, Wi-Fi, Kamar Mandi Dalam, Kasur">
+                </div>
                 <div class="mb-1">
-                    <label class="form-label fw-semibold">Nominal Iuran (Rp) <span class="text-danger">*</span></label>
-                    <input type="number" name="nominal_iuran" class="form-control" placeholder="850000" min="0" required>
+                    <label class="form-label fw-semibold">Foto Unit (Opsional)</label>
+                    <input type="file" name="foto" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+                    <div class="form-text small">Maks. 2 MB (JPG/PNG/WEBP).</div>
                 </div>
             </div>
             <div class="modal-footer bg-light">

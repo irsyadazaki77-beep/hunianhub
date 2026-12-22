@@ -55,9 +55,12 @@
                                     @enderror
                                 </div>
                             </div>
-                            <div class="mb-4 form-check">
-                                <input type="checkbox" class="form-check-input" id="remember" name="remember">
-                                <label class="form-check-label small" for="remember">Ingat saya</label>
+                            <div class="mb-4 d-flex justify-content-between align-items-center">
+                                <div class="form-check mb-0">
+                                    <input type="checkbox" class="form-check-input" id="remember" name="remember">
+                                    <label class="form-check-label small" for="remember">Ingat saya</label>
+                                </div>
+                                <a href="{{ route('password.request') }}" class="small text-primary text-decoration-none fw-medium">Lupa password?</a>
                             </div>
                             <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
                                 Masuk Sekarang

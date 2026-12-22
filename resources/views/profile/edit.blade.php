@@ -22,7 +22,7 @@
                 @endif
             </div>
 
-            <form method="POST" action="{{ route('profile.update') }}">
+            <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <div class="row g-3 mb-3">
@@ -76,7 +76,7 @@
                                 @enderror
                             </div>
                         </div>
-                        <div class="row g-3">
+                        <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label for="status_penghuni" class="form-label small fw-semibold">Status Penghuni</label>
                                 <select class="form-select @error('status_penghuni') is-invalid @enderror" id="status_penghuni" name="status_penghuni">
@@ -95,6 +95,39 @@
                                 @error('kontak_darurat')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="tanggal_masuk" class="form-label small fw-semibold">Tanggal Masuk</label>
+                                <input type="date" class="form-control @error('tanggal_masuk') is-invalid @enderror" id="tanggal_masuk" name="tanggal_masuk" value="{{ old('tanggal_masuk', $user->tanggal_masuk?->toDateString()) }}">
+                                @error('tanggal_masuk')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="estimasi_selesai" class="form-label small fw-semibold">Estimasi Masa Tinggal s.d.</label>
+                                <input type="date" class="form-control @error('estimasi_selesai') is-invalid @enderror" id="estimasi_selesai" name="estimasi_selesai" value="{{ old('estimasi_selesai', $user->estimasi_selesai?->toDateString()) }}">
+                                @error('estimasi_selesai')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label for="foto_ktp" class="form-label small fw-semibold">
+                                Foto KTP (Opsional, Tersimpan Privat)
+                            </label>
+                            <input type="file" class="form-control @error('foto_ktp') is-invalid @enderror" id="foto_ktp" name="foto_ktp" accept=".jpg,.jpeg,.png,.webp">
+                            @error('foto_ktp')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            <div class="form-text small d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1">
+                                <span><i class="bi bi-lock me-1"></i>Maks. 2 MB (JPG/PNG/WEBP). Hanya dapat diakses Anda &amp; Admin.</span>
+                                @if ($user->foto_ktp_path)
+                                    <a href="{{ route('ktp.show', $user) }}" target="_blank" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                        <i class="bi bi-eye me-1"></i>Lihat KTP Terunggah
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     </div>
