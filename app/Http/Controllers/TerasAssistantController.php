@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TiketLaporan;
 use App\Services\TerasContextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class TerasAssistantController extends Controller
@@ -156,6 +158,76 @@ class TerasAssistantController extends Controller
         );
     }
 
+    public function createTicket(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->role === 'penghuni' && $user->unit_id !== null, 403, 'Hanya penghuni yang sudah memiliki unit yang dapat membuat laporan.');
+
+        $validated = $request->validate([
+            'judul' => ['required', 'string', 'min:3', 'max:255'],
+            'kategori' => ['required', Rule::in(['air', 'listrik', 'wifi', 'kebersihan', 'lainnya'])],
+            'deskripsi' => ['required', 'string', 'min:5', 'max:5000'],
+            'message_index' => ['nullable', 'integer', 'min:0'],
+        ], [
+            'judul.required' => 'Judul laporan wajib diisi.',
+            'kategori.in' => 'Kategori laporan tidak valid.',
+            'deskripsi.required' => 'Deskripsi laporan wajib diisi.',
+        ]);
+
+        // Prevent accidental duplicate submission within 10 minutes
+        $duplicate = TiketLaporan::where('user_id', $user->id)
+            ->where('unit_id', $user->unit_id)
+            ->whereIn('status', ['pending', 'proses'])
+            ->whereRaw('LOWER(judul) = ?', [mb_strtolower(trim($validated['judul']))])
+            ->where('created_at', '>=', now()->subMinutes(10))
+            ->first();
+
+        if ($duplicate) {
+            return response()->json([
+                'message' => 'Laporan serupa (#'.str_pad((string) $duplicate->id, 4, '0', STR_PAD_LEFT).') baru saja dikirim dalam 10 menit terakhir.',
+                'ticket_id' => $duplicate->id,
+                'ticket_code' => '#'.str_pad((string) $duplicate->id, 4, '0', STR_PAD_LEFT),
+                'ticket_url' => route('tickets.show', $duplicate),
+            ], 409);
+        }
+
+        $ticket = TiketLaporan::create([
+            'user_id' => $user->id,
+            'unit_id' => $user->unit_id,
+            'judul' => trim($validated['judul']),
+            'kategori' => $validated['kategori'],
+            'deskripsi' => trim($validated['deskripsi']),
+            'status' => 'pending',
+        ]);
+
+        $ticketCode = '#'.str_pad((string) $ticket->id, 4, '0', STR_PAD_LEFT);
+        $ticketUrl = route('tickets.show', $ticket);
+
+        // Mark draft inside session history as sent so it persists across refreshes
+        $history = $request->session()->get(self::SESSION_KEY, []);
+        $idx = $validated['message_index'] ?? null;
+        if ($idx !== null && isset($history[$idx]['draft'])) {
+            $history[$idx]['draft']['sent_ticket_code'] = $ticketCode;
+            $history[$idx]['draft']['sent_ticket_url'] = $ticketUrl;
+        }
+        $history[] = [
+            'role' => 'assistant',
+            'content' => "Siap! Laporan **{$ticketCode}** ({$ticket->judul}) sudah Teras kirim ke pengelola dengan status `pending`.",
+            'mode' => 'local',
+            'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
+        ];
+        $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_HISTORY));
+
+        return response()->json([
+            'status' => 'created',
+            'ticket_id' => $ticket->id,
+            'ticket_code' => $ticketCode,
+            'ticket_url' => $ticketUrl,
+            'reply' => "Siap! Laporan **{$ticketCode}** ({$ticket->judul}) sudah Teras kirim ke pengelola dengan status `pending`.",
+            'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
+        ], 201);
+    }
+
     public function reset(Request $request): JsonResponse
     {
         $request->session()->forget(self::SESSION_KEY);
@@ -176,7 +248,25 @@ class TerasAssistantController extends Controller
         int $quotaRemaining,
         int $quotaLimit
     ): JsonResponse {
-        $actions = $context->suggestActions(Auth::user(), $userMessage, $reply);
+        $user = Auth::user();
+        $actions = $context->suggestActions($user, $userMessage, $reply);
+        $draft = null;
+
+        if ($user->role === 'penghuni' && $user->unit_id !== null) {
+            $extracted = $context->extractDraftTicket($reply);
+            if ($extracted !== null) {
+                $user->loadMissing('unit');
+                $draft = array_merge($extracted, [
+                    'unit' => $user->unit?->nama_unit ?? 'Unit Anda',
+                    'edit_url' => route('tickets.create', $extracted),
+                ]);
+                // Avoid duplicate "Pakai Draft Laporan" pill when interactive card is already rendered
+                $actions = array_values(array_filter(
+                    $actions,
+                    fn (array $a) => ($a['label'] ?? '') !== 'Pakai Draft Laporan'
+                ));
+            }
+        }
 
         $history[] = ['role' => 'user', 'content' => $userMessage];
         $history[] = [
@@ -184,14 +274,18 @@ class TerasAssistantController extends Controller
             'content' => $reply,
             'mode' => $mode,
             'actions' => $actions,
+            'draft' => $draft,
             'prompt' => $userMessage,
         ];
-        $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_HISTORY));
+        $trimmed = array_slice($history, -self::MAX_HISTORY);
+        $request->session()->put(self::SESSION_KEY, $trimmed);
 
         return response()->json([
             'reply' => $reply,
             'mode' => $mode,
             'actions' => $actions,
+            'draft' => $draft,
+            'message_index' => count($trimmed) - 1,
             'quota_remaining' => $quotaRemaining,
             'quota_limit' => $quotaLimit,
         ]);

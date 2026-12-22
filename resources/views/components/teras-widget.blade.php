@@ -28,6 +28,7 @@
 <div id="terasWidget"
      class="teras-widget"
      data-chat-url="{{ route('teras.chat') }}"
+     data-ticket-url="{{ route('teras.tickets.store') }}"
      data-reset-url="{{ route('teras.reset') }}"
      data-csrf="{{ csrf_token() }}"
      data-quota-limit="{{ $terasQuotaLimit }}"
@@ -174,6 +175,16 @@
         cursor: pointer;
         text-decoration: underline;
     }
+    .teras-draft-card {
+        align-self: flex-start;
+        width: 92%;
+        background-color: #ffffff;
+        border: 1px solid #c2dccd;
+        border-left: 3px solid #2f5e4e;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.78rem;
+    }
     .teras-chip-bar {
         display: flex;
         gap: 6px;
@@ -231,6 +242,7 @@
     const quotaText = document.getElementById('terasQuotaText');
 
     const chatUrl = widget.dataset.chatUrl;
+    const ticketUrl = widget.dataset.ticketUrl;
     const resetUrl = widget.dataset.resetUrl;
     const csrf = widget.dataset.csrf;
     const greetingHtml = `Halo <strong>${@json(Str::before(Auth::user()->name, ' '))}</strong>! Ada yang bisa <strong>Teras</strong> bantu hari ini?`;
@@ -265,7 +277,106 @@
         input.style.height = Math.min(input.scrollHeight, 96) + 'px';
     };
 
-    const appendBubble = (role, text, actions = [], mode = '', originalPrompt = '') => {
+    const renderDraftCard = (draft, messageIndex = null) => {
+        if (!draft || !draft.judul || !draft.kategori || !draft.deskripsi) return;
+
+        const card = document.createElement('div');
+        card.className = 'teras-draft-card shadow-sm mt-1';
+
+        const header = document.createElement('div');
+        header.className = 'd-flex justify-content-between align-items-center gap-2 mb-1';
+        header.innerHTML = `<span class="fw-bold text-dark"><i class="bi bi-clipboard2-check text-primary me-1"></i>Konfirmasi Laporan</span><span class="badge bg-light text-dark border text-uppercase">${escapeHtml(draft.kategori)}</span>`;
+        card.appendChild(header);
+
+        const body = document.createElement('div');
+        body.className = 'text-secondary mb-2';
+        body.innerHTML = `
+            <div class="fw-semibold text-dark">${escapeHtml(draft.judul)}</div>
+            <div class="small text-muted mb-1">${escapeHtml(draft.unit || '')}</div>
+            <div class="small">${escapeHtml(draft.deskripsi)}</div>
+        `;
+        card.appendChild(body);
+
+        const btnWrap = document.createElement('div');
+        btnWrap.className = 'd-flex flex-wrap gap-1';
+
+        if (draft.sent_ticket_code) {
+            btnWrap.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Terkirim ${escapeHtml(draft.sent_ticket_code)}</span>`;
+        } else {
+            const sendDraftBtn = document.createElement('button');
+            sendDraftBtn.type = 'button';
+            sendDraftBtn.className = 'btn btn-primary btn-sm py-1 px-2 fw-semibold';
+            sendDraftBtn.style.fontSize = '0.72rem';
+            sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan Sekarang';
+
+            const editLink = document.createElement('a');
+            editLink.href = draft.edit_url || '#';
+            editLink.className = 'btn btn-light border btn-sm py-1 px-2';
+            editLink.style.fontSize = '0.72rem';
+            editLink.textContent = 'Edit / Foto';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'btn btn-link btn-sm text-muted py-1 px-2 text-decoration-none';
+            cancelBtn.style.fontSize = '0.72rem';
+            cancelBtn.textContent = 'Batal';
+
+            cancelBtn.addEventListener('click', () => {
+                btnWrap.innerHTML = '<span class="small text-muted fst-italic">Draft dibatalkan.</span>';
+            });
+
+            sendDraftBtn.addEventListener('click', async () => {
+                sendDraftBtn.disabled = true;
+                cancelBtn.disabled = true;
+                sendDraftBtn.textContent = 'Mengirim...';
+
+                try {
+                    const res = await fetch(ticketUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        body: JSON.stringify({
+                            judul: draft.judul,
+                            kategori: draft.kategori,
+                            deskripsi: draft.deskripsi,
+                            message_index: messageIndex,
+                        }),
+                    });
+
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.ticket_code) {
+                        btnWrap.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Terkirim ${escapeHtml(data.ticket_code)}</span>`;
+                        appendBubble('bot', data.reply, data.actions || [], 'local');
+                    } else if (res.status === 409 && data.ticket_code) {
+                        btnWrap.innerHTML = `<span class="badge bg-warning-subtle text-dark border py-1 px-2">${escapeHtml(data.message || 'Laporan serupa sudah dikirim.')}</span>`;
+                    } else {
+                        sendDraftBtn.disabled = false;
+                        cancelBtn.disabled = false;
+                        sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan Sekarang';
+                        appendBubble('bot', data.message || 'Gagal mengirim laporan. Coba gunakan tombol Edit / Foto.', [], 'offline');
+                    }
+                } catch {
+                    sendDraftBtn.disabled = false;
+                    cancelBtn.disabled = false;
+                    sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan Sekarang';
+                    appendBubble('bot', 'Koneksi terganggu saat mengirim laporan.', [], 'offline');
+                }
+            });
+
+            btnWrap.appendChild(sendDraftBtn);
+            btnWrap.appendChild(editLink);
+            btnWrap.appendChild(cancelBtn);
+        }
+
+        card.appendChild(btnWrap);
+        messagesEl.appendChild(card);
+        scrollBottom();
+    };
+
+    const appendBubble = (role, text, actions = [], mode = '', originalPrompt = '', draft = null, messageIndex = null) => {
         const div = document.createElement('div');
         div.className = `teras-bubble ${role === 'user' ? 'teras-bubble-user' : 'teras-bubble-bot'}`;
         div.innerHTML = formatMarkdown(text);
@@ -309,6 +420,10 @@
             messagesEl.appendChild(meta);
         }
 
+        if (draft) {
+            renderDraftCard(draft, messageIndex);
+        }
+
         if (actions && actions.length > 0) {
             const actionWrap = document.createElement('div');
             actionWrap.className = 'd-flex flex-wrap gap-1 mt-1';
@@ -336,8 +451,8 @@
         welcome.innerHTML = greetingHtml;
         messagesEl.appendChild(welcome);
     } else {
-        initialHistory.forEach(m => {
-            appendBubble(m.role, m.content, m.actions || [], m.mode || '', m.prompt || '');
+        initialHistory.forEach((m, idx) => {
+            appendBubble(m.role, m.content, m.actions || [], m.mode || '', m.prompt || '', m.draft || null, idx);
         });
     }
 
@@ -396,7 +511,7 @@
                 if (typeof data.quota_remaining !== 'undefined' && typeof data.quota_limit !== 'undefined' && quotaText) {
                     quotaText.textContent = `${data.quota_remaining}/${data.quota_limit}`;
                 }
-                appendBubble('bot', data.reply, data.actions || [], data.mode || '', trimmed);
+                appendBubble('bot', data.reply, data.actions || [], data.mode || '', trimmed, data.draft || null, data.message_index ?? null);
             }
         } catch (e) {
             typing.remove();
