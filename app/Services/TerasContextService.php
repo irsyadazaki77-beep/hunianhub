@@ -66,9 +66,16 @@ class TerasContextService
             return null;
         }
 
-        // Penghuni fast-path routes (strictly exclude drafting/damage descriptions)
-        $isDraftOrDamage = (bool) preg_match('/draft|bocor|rusak|mati|putus|mampet|kotor|bau|berdecit|longgar|panas|dingin|macet/iu', $q);
-        if ($isDraftOrDamage) {
+        if (preg_match('/kontak (darurat|pengelola|admin)|nomor (darurat|pengelola|admin)|wa pengelola|hubungi admin/iu', $q)) {
+            $admin = User::where('role', 'admin')->first(['name', 'no_hp', 'email']);
+            $kontak = $admin?->no_hp ? "{$admin->name}: `{$admin->no_hp}`" : ($admin?->email ?? 'hubungi pengelola');
+
+            return "Kontak pengelola HunianHub:\n- {$kontak}\n- Untuk kendala fasilitas non-darurat, buat tiket di menu **Laporan Saya**.";
+        }
+
+        // Penghuni fast-path routes (strictly exclude drafting, damage, or troubleshooting questions)
+        $isNuancedOrDamage = (bool) preg_match('/draft|bocor|rusak|mati|putus|mampet|kotor|bau|berdecit|longgar|panas|dingin|macet|kenapa|kok |sudah transfer|belum masuk|belum diverif|ditolak|gagal|lupa|tolong|bagaimana jika|gimana kalau|gimana cara|darurat|penting/iu', $q);
+        if ($isNuancedOrDamage) {
             return null;
         }
 
@@ -295,12 +302,16 @@ class TerasContextService
             ->map(fn ($t) => "{$t->periode} Rp".number_format($t->nominal, 0, ',', '.')."({$t->status})")
             ->implode('; ') ?: 'nihil';
 
+        $admin = User::where('role', 'admin')->first(['name', 'no_hp']);
+        $kontakAdmin = $admin?->no_hp ? "{$admin->name} ({$admin->no_hp})" : 'pengelola';
+
         return implode("\n", [
             "Role: penghuni | Nama: {$user->name}",
             'Unit: '.($unit ? "{$unit->nama_unit} ({$unit->tipe})" : 'belum ada'),
             "RT/RW: {$user->status_lapor_rt} | KTP: ".($user->foto_ktp_path ? 'ada' : 'belum'),
             "Tiket: {$tiketText}",
             "Tagihan belum lunas: {$tagihanBelum}",
+            "Kontak darurat pengelola: {$kontakAdmin}",
         ]);
     }
 

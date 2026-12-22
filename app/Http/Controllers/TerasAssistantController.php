@@ -25,6 +25,7 @@ class TerasAssistantController extends Controller
     {
         $validated = $request->validate([
             'message' => ['required', 'string', 'min:1', 'max:500'],
+            'force_ai' => ['nullable', 'boolean'],
         ], [
             'message.required' => 'Tulis pesan terlebih dahulu.',
             'message.max' => 'Pesan maksimal 500 karakter agar tetap ringkas.',
@@ -32,19 +33,31 @@ class TerasAssistantController extends Controller
 
         $user = Auth::user();
         $userMessage = trim($validated['message']);
+        $forceAi = (bool) ($validated['force_ai'] ?? false);
         $history = $request->session()->get(self::SESSION_KEY, []);
 
-        // 1. Zero-token hybrid fast path for greetings, FAQs, and live DB lookups
-        $fastReply = $context->tryFastPath($user, $userMessage);
-        if ($fastReply !== null) {
-            return $this->respond($request, $context, $history, $userMessage, $fastReply, 'local');
-        }
-
-        // 2. Check per-user daily AI quota before calling external API
         $quotaLimit = max(1, (int) config('services.class_ai.daily_quota', 20));
         $quotaKey = "teras_quota:{$user->id}:".now()->toDateString();
         $usedToday = (int) Cache::get($quotaKey, 0);
 
+        // 1. Zero-token hybrid fast path (skipped when user explicitly clicks "Tanya AI")
+        if (! $forceAi) {
+            $fastReply = $context->tryFastPath($user, $userMessage);
+            if ($fastReply !== null) {
+                return $this->respond(
+                    $request,
+                    $context,
+                    $history,
+                    $userMessage,
+                    $fastReply,
+                    'local',
+                    max(0, $quotaLimit - $usedToday),
+                    $quotaLimit
+                );
+            }
+        }
+
+        // 2. Check per-user daily AI quota before calling external API
         $apiKey = (string) config('services.class_ai.api_key');
         $baseUrl = rtrim((string) config('services.class_ai.base_url'), '/');
         $model = (string) config('services.class_ai.model', 'deepseek-v4.1-flash');
@@ -89,7 +102,8 @@ class TerasAssistantController extends Controller
                     if (is_string($content) && trim($content) !== '') {
                         $reply = trim($content);
                         $mode = 'ai';
-                        Cache::put($quotaKey, $usedToday + 1, now()->endOfDay());
+                        $usedToday++;
+                        Cache::put($quotaKey, $usedToday, now()->endOfDay());
 
                         $usage = $response->json('usage');
                         if (is_array($usage)) {
@@ -115,7 +129,16 @@ class TerasAssistantController extends Controller
             $reply = $context->offlineFallback($user, $userMessage);
         }
 
-        return $this->respond($request, $context, $history, $userMessage, $reply, $mode);
+        return $this->respond(
+            $request,
+            $context,
+            $history,
+            $userMessage,
+            $reply,
+            $mode,
+            max(0, $quotaLimit - $usedToday),
+            $quotaLimit
+        );
     }
 
     public function reset(Request $request): JsonResponse
@@ -126,7 +149,7 @@ class TerasAssistantController extends Controller
     }
 
     /**
-     * @param  array<int, array<string, string>>  $history
+     * @param  array<int, array<string, mixed>>  $history
      */
     private function respond(
         Request $request,
@@ -134,16 +157,28 @@ class TerasAssistantController extends Controller
         array $history,
         string $userMessage,
         string $reply,
-        string $mode
+        string $mode,
+        int $quotaRemaining,
+        int $quotaLimit
     ): JsonResponse {
+        $actions = $context->suggestActions(Auth::user(), $userMessage, $reply);
+
         $history[] = ['role' => 'user', 'content' => $userMessage];
-        $history[] = ['role' => 'assistant', 'content' => $reply, 'mode' => $mode];
+        $history[] = [
+            'role' => 'assistant',
+            'content' => $reply,
+            'mode' => $mode,
+            'actions' => $actions,
+            'prompt' => $userMessage,
+        ];
         $request->session()->put(self::SESSION_KEY, array_slice($history, -self::MAX_HISTORY));
 
         return response()->json([
             'reply' => $reply,
             'mode' => $mode,
-            'actions' => $context->suggestActions(Auth::user(), $userMessage, $reply),
+            'actions' => $actions,
+            'quota_remaining' => $quotaRemaining,
+            'quota_limit' => $quotaLimit,
         ]);
     }
 }

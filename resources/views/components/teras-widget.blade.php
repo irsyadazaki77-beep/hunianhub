@@ -8,15 +8,26 @@
             'Tagihan perlu verifikasi',
         ]
         : [
-            'Cek status lapor RT saya',
-            'Ada tagihan belum lunas nggak?',
-            'Bantu tulis draft laporan kerusakan',
+            'Status lapor RT',
+            'Tagihan belum lunas',
+            'Unit & fasilitas saya',
+            'Kontak darurat',
             'Cara cetak kuitansi PDF',
         ];
     $terasHistory = session('teras_chat_history', []);
+    $terasQuotaLimit = max(1, (int) config('services.class_ai.daily_quota', 20));
+    $terasQuotaUsed = (int) \Illuminate\Support\Facades\Cache::get('teras_quota:' . Auth::id() . ':' . now()->toDateString(), 0);
+    $terasQuotaRemaining = max(0, $terasQuotaLimit - $terasQuotaUsed);
 @endphp
 
-<div id="terasWidget" class="teras-widget" data-chat-url="{{ route('teras.chat') }}" data-reset-url="{{ route('teras.reset') }}" data-csrf="{{ csrf_token() }}">
+<div id="terasWidget"
+     class="teras-widget"
+     data-chat-url="{{ route('teras.chat') }}"
+     data-reset-url="{{ route('teras.reset') }}"
+     data-csrf="{{ csrf_token() }}"
+     data-quota-limit="{{ $terasQuotaLimit }}"
+     data-history='@json($terasHistory)'>
+
     <!-- Popup Panel -->
     <div id="terasPanel" class="teras-panel shadow-lg d-none" role="dialog" aria-label="Teras Asisten HunianHub">
         <div class="teras-header d-flex align-items-center justify-content-between px-3 py-2">
@@ -25,7 +36,7 @@
                 <div>
                     <div class="fw-bold text-white small lh-sm">Teras</div>
                     <div class="text-white-50" style="font-size: 0.7rem;">
-                        <span class="teras-dot"></span>Teman Cerdas HunianHub
+                        <span class="teras-dot"></span>Sisa AI: <span id="terasQuotaText">{{ $terasQuotaRemaining }}/{{ $terasQuotaLimit }}</span>
                     </div>
                 </div>
             </div>
@@ -39,27 +50,17 @@
             </div>
         </div>
 
-        <div id="terasMessages" class="teras-messages p-3">
-            @if (empty($terasHistory))
-                <div class="teras-bubble teras-bubble-bot">
-                    Halo <strong>{{ Str::before(Auth::user()->name, ' ') }}</strong>! Ada yang bisa <strong>Teras</strong> bantu hari ini?
-                </div>
-                <div id="terasQuickPrompts" class="d-flex flex-wrap gap-1 mt-2">
-                    @foreach ($terasPrompts as $prompt)
-                        <button type="button" class="btn btn-sm teras-chip" data-prompt="{{ $prompt }}">{{ $prompt }}</button>
-                    @endforeach
-                </div>
-            @else
-                @foreach ($terasHistory as $msg)
-                    <div class="teras-bubble {{ $msg['role'] === 'user' ? 'teras-bubble-user' : 'teras-bubble-bot' }}" data-raw="{{ $msg['content'] }}">
-                        {{ $msg['content'] }}
-                    </div>
-                @endforeach
-            @endif
+        <div id="terasMessages" class="teras-messages p-3"></div>
+
+        <!-- Persistent compact quick-prompt bar -->
+        <div class="teras-chip-bar px-2 pt-2 pb-1 border-top bg-white">
+            @foreach ($terasPrompts as $prompt)
+                <button type="button" class="btn btn-sm teras-chip flex-shrink-0" data-prompt="{{ $prompt }}">{{ $prompt }}</button>
+            @endforeach
         </div>
 
-        <form id="terasForm" class="teras-footer border-top bg-white p-2 d-flex align-items-center gap-2">
-            <input type="text" id="terasInput" class="form-control form-control-sm border-0 bg-light rounded-pill px-3" placeholder="Tanya Teras sesuatu..." maxlength="500" autocomplete="off" required>
+        <form id="terasForm" class="teras-footer bg-white px-2 pb-2 pt-1 d-flex align-items-end gap-2">
+            <textarea id="terasInput" rows="1" class="form-control form-control-sm border-0 bg-light rounded-3 px-3 py-2" placeholder="Tanya Teras... (Shift+Enter baris baru)" maxlength="500" required></textarea>
             <button type="submit" id="terasSendBtn" class="btn btn-primary btn-sm rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" aria-label="Kirim pesan">
                 <i class="bi bi-send-fill" style="font-size: 0.8rem;"></i>
             </button>
@@ -93,10 +94,10 @@
         border-color: #23473b;
     }
     .teras-panel {
-        width: 380px;
+        width: 390px;
         max-width: calc(100vw - 24px);
-        height: 500px;
-        max-height: calc(100vh - 110px);
+        height: 540px;
+        max-height: calc(100vh - 105px);
         background: #ffffff;
         border: 1px solid #e5e2dc;
         border-radius: 16px;
@@ -106,13 +107,6 @@
     }
     .teras-header {
         background-color: #1c1917;
-    }
-    .teras-avatar {
-        width: 32px;
-        height: 32px;
-        background-color: #2f5e4e;
-        color: #ffffff;
-        font-size: 0.9rem;
     }
     .teras-dot {
         display: inline-block;
@@ -131,7 +125,7 @@
         gap: 8px;
     }
     .teras-bubble {
-        max-width: 85%;
+        max-width: 88%;
         padding: 8px 12px;
         border-radius: 12px;
         font-size: 0.84rem;
@@ -157,25 +151,52 @@
         border-radius: 4px;
         font-size: 0.78rem;
     }
-    .teras-mode-badge {
-        font-size: 0.65rem;
+    .teras-meta-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.67rem;
         color: #78716c;
         margin-top: -4px;
         margin-left: 2px;
+    }
+    .teras-meta-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 0.67rem;
+        color: #2f5e4e;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    .teras-chip-bar {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .teras-chip-bar::-webkit-scrollbar {
+        display: none;
     }
     .teras-chip {
         background-color: #ffffff;
         border: 1px solid #d6d3cd;
         color: #2f5e4e;
         border-radius: 999px;
-        font-size: 0.74rem;
-        padding: 4px 10px;
-        text-align: left;
+        font-size: 0.72rem;
+        padding: 3px 10px;
+        white-space: nowrap;
     }
     .teras-chip:hover {
         background-color: #edf5f0;
         border-color: #2f5e4e;
         color: #23473b;
+    }
+    #terasInput {
+        resize: none;
+        max-height: 96px;
+        overflow-y: auto;
+        line-height: 1.4;
     }
     @media (max-width: 575.98px) {
         .teras-widget {
@@ -184,7 +205,7 @@
         }
         .teras-panel {
             width: calc(100vw - 24px);
-            height: 70vh;
+            height: 74vh;
         }
     }
 </style>
@@ -202,10 +223,12 @@
     const form = document.getElementById('terasForm');
     const input = document.getElementById('terasInput');
     const sendBtn = document.getElementById('terasSendBtn');
+    const quotaText = document.getElementById('terasQuotaText');
 
     const chatUrl = widget.dataset.chatUrl;
     const resetUrl = widget.dataset.resetUrl;
     const csrf = widget.dataset.csrf;
+    const greetingHtml = `Halo <strong>${@json(Str::before(Auth::user()->name, ' '))}</strong>! Ada yang bisa <strong>Teras</strong> bantu hari ini?`;
 
     const escapeHtml = (str) => String(str)
         .replace(/&/g, '&amp;')
@@ -220,16 +243,6 @@
         .replace(/(^|\n)- (.+)/g, '$1&bull; $2')
         .replace(/\n/g, '<br>');
 
-    // Format pre-rendered history safely
-    messagesEl.querySelectorAll('.teras-bubble[data-raw]').forEach(el => {
-        el.innerHTML = formatMarkdown(el.dataset.raw);
-        el.removeAttribute('data-raw');
-    });
-
-    const scrollBottom = () => {
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-    };
-
     const modeLabel = (mode) => {
         if (mode === 'local') return 'Cepat (0 token)';
         if (mode === 'ai') return 'AI · Class AI';
@@ -238,16 +251,56 @@
         return '';
     };
 
-    const appendBubble = (role, text, actions = [], mode = '') => {
+    const scrollBottom = () => {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    };
+
+    const autoGrow = () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 96) + 'px';
+    };
+
+    const appendBubble = (role, text, actions = [], mode = '', originalPrompt = '') => {
         const div = document.createElement('div');
         div.className = `teras-bubble ${role === 'user' ? 'teras-bubble-user' : 'teras-bubble-bot'}`;
         div.innerHTML = formatMarkdown(text);
         messagesEl.appendChild(div);
 
-        if (role !== 'user' && modeLabel(mode)) {
+        if (role !== 'user') {
             const meta = document.createElement('div');
-            meta.className = 'teras-mode-badge';
-            meta.textContent = modeLabel(mode);
+            meta.className = 'teras-meta-row';
+
+            const label = modeLabel(mode);
+            if (label) {
+                const span = document.createElement('span');
+                span.textContent = label;
+                meta.appendChild(span);
+            }
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'teras-meta-btn';
+            copyBtn.textContent = 'Salin';
+            copyBtn.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    copyBtn.textContent = 'Tersalin!';
+                    setTimeout(() => { copyBtn.textContent = 'Salin'; }, 1500);
+                } catch {}
+            });
+            meta.appendChild(copyBtn);
+
+            if (mode === 'local' && originalPrompt) {
+                const askAiBtn = document.createElement('button');
+                askAiBtn.type = 'button';
+                askAiBtn.className = 'teras-meta-btn';
+                askAiBtn.textContent = 'Tanya AI';
+                askAiBtn.addEventListener('click', () => {
+                    sendMessage(originalPrompt, true);
+                });
+                meta.appendChild(askAiBtn);
+            }
+
             messagesEl.appendChild(meta);
         }
 
@@ -269,6 +322,20 @@
         return div;
     };
 
+    // Hydrate persisted session history (including mode & action buttons!)
+    let initialHistory = [];
+    try { initialHistory = JSON.parse(widget.dataset.history || '[]'); } catch {}
+    if (initialHistory.length === 0) {
+        const welcome = document.createElement('div');
+        welcome.className = 'teras-bubble teras-bubble-bot';
+        welcome.innerHTML = greetingHtml;
+        messagesEl.appendChild(welcome);
+    } else {
+        initialHistory.forEach(m => {
+            appendBubble(m.role, m.content, m.actions || [], m.mode || '', m.prompt || '');
+        });
+    }
+
     const openPanel = () => {
         panel.classList.remove('d-none');
         toggleBtn.setAttribute('aria-expanded', 'true');
@@ -287,21 +354,19 @@
     });
     closeBtn.addEventListener('click', closePanel);
 
-    const sendMessage = async (text) => {
+    const sendMessage = async (text, forceAi = false) => {
         const trimmed = text.trim();
         if (!trimmed) return;
 
-        const quick = document.getElementById('terasQuickPrompts');
-        if (quick) quick.remove();
-
         appendBubble('user', trimmed);
         input.value = '';
+        autoGrow();
         input.disabled = true;
         sendBtn.disabled = true;
 
         const typing = document.createElement('div');
         typing.className = 'teras-bubble teras-bubble-bot text-muted fst-italic';
-        typing.textContent = 'Teras sedang mengetik...';
+        typing.textContent = forceAi ? 'Teras meminta jawaban AI...' : 'Teras sedang mengetik...';
         messagesEl.appendChild(typing);
         scrollBottom();
 
@@ -313,27 +378,38 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrf,
                 },
-                body: JSON.stringify({ message: trimmed }),
+                body: JSON.stringify({ message: trimmed, force_ai: forceAi }),
             });
 
             typing.remove();
 
             if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
-                appendBubble('bot', err.message || 'Maaf, Teras belum bisa memproses pesanmu saat ini. Coba lagi sebentar ya.');
+                appendBubble('bot', err.message || 'Maaf, Teras belum bisa memproses pesanmu saat ini. Coba lagi sebentar ya.', [], 'offline');
             } else {
                 const data = await res.json();
-                appendBubble('bot', data.reply, data.actions || [], data.mode || '');
+                if (typeof data.quota_remaining !== 'undefined' && typeof data.quota_limit !== 'undefined' && quotaText) {
+                    quotaText.textContent = `${data.quota_remaining}/${data.quota_limit}`;
+                }
+                appendBubble('bot', data.reply, data.actions || [], data.mode || '', trimmed);
             }
         } catch (e) {
             typing.remove();
-            appendBubble('bot', 'Koneksi sedang terganggu. Coba kirim ulang sebentar lagi ya.');
+            appendBubble('bot', 'Koneksi sedang terganggu. Coba kirim ulang sebentar lagi ya.', [], 'offline');
         } finally {
             input.disabled = false;
             sendBtn.disabled = false;
             input.focus();
         }
     };
+
+    input.addEventListener('input', autoGrow);
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage(input.value);
+        }
+    });
 
     form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -348,11 +424,27 @@
     });
 
     resetBtn.addEventListener('click', async () => {
+        let confirmed = true;
+        if (window.Swal) {
+            const result = await Swal.fire({
+                title: 'Reset obrolan Teras?',
+                text: 'Riwayat percakapan saat ini akan dihapus.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Reset',
+                cancelButtonText: 'Batal',
+            });
+            confirmed = result.isConfirmed;
+        } else {
+            confirmed = window.confirm('Reset riwayat percakapan Teras?');
+        }
+        if (!confirmed) return;
+
         await fetch(resetUrl, {
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
         });
-        messagesEl.innerHTML = '<div class="teras-bubble teras-bubble-bot">Percakapan direset. Ada yang bisa <strong>Teras</strong> bantu?</div>';
+        messagesEl.innerHTML = `<div class="teras-bubble teras-bubble-bot">Percakapan direset. Ada yang bisa <strong>Teras</strong> bantu?</div>`;
     });
 })();
 </script>
