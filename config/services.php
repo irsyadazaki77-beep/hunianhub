@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'class_ai' => [
+        'base_url' => env('CLASS_AI_BASE_URL', 'https://router.classai.id/v1'),
+        'api_key' => env('CLASS_AI_API_KEY'),
+        'model' => env('CLASS_AI_MODEL', 'deepseek-v4.1-flash'),
+        'daily_quota' => (int) env('CLASS_AI_DAILY_QUOTA', 20),
+        'admin_daily_quota' => (int) env('CLASS_AI_ADMIN_DAILY_QUOTA', 50),
+    ],
+
 ];

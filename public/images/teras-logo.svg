@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="Logo Teras">
+  <!-- Background Badge (Deep Sage) -->
+  <rect width="64" height="64" rx="16" fill="#2f5e4e"/>
+
+  <!-- Subtle inner warm stone ring -->
+  <rect x="4" y="4" width="56" height="56" rx="13" stroke="#f7f6f2" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- Chat bubble body representing welcoming porch conversation -->
+  <path d="M19 30C19 25.0294 23.0294 21 28 21H36C40.9706 21 45 25.0294 45 30V36C45 40.9706 40.9706 45 36 45H27.5L21 49.5C20.1 50.1 19 49.45 19 48.35V30Z" fill="#f7f6f2"/>
+
+  <!-- Minimalist slanted porch roof ("Teras") hovering above -->
+  <path d="M14.5 27.5L30.8 14.6C31.5 14.05 32.5 14.05 33.2 14.6L49.5 27.5" stroke="#f7f6f2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Friendly door/porch pill accents inside bubble -->
+  <rect x="26.5" y="30" width="4" height="4" rx="2" fill="#1c1917"/>
+  <rect x="33.5" y="30" width="4" height="4" rx="2" fill="#1c1917"/>
+  <path d="M26.5 37.5C28.2 39.2 35.8 39.2 37.5 37.5" stroke="#2f5e4e" stroke-width="2.6" stroke-linecap="round"/>
+
+  <!-- AI Sparkle accent (top right) -->
+  <path d="M49 12L50.4 15.6L54 17L50.4 18.4L49 22L47.6 18.4L44 17L47.6 15.6L49 12Z" fill="#f7f6f2"/>
+</svg>

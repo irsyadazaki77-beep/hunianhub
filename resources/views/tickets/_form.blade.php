@@ -28,7 +28,7 @@
                 <div class="mb-3">
                     <label for="judul" class="form-label">Judul kendala</label>
                     <input id="judul" name="judul" class="form-control @error('judul') is-invalid @enderror"
-                           value="{{ old('judul', $ticket?->judul) }}" maxlength="255" placeholder="Misalnya, keran kamar mandi bocor" required>
+                           value="{{ old('judul', $ticket?->judul ?? request('judul')) }}" maxlength="255" placeholder="Misalnya, keran kamar mandi bocor" required>
                     @error('judul') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
                 <div class="mb-3">
@@ -36,7 +36,7 @@
                     <select id="kategori" name="kategori" class="form-select @error('kategori') is-invalid @enderror" required>
                         <option value="">Pilih kategori</option>
                         @foreach (['air' => 'Air', 'listrik' => 'Listrik', 'wifi' => 'Wi-Fi', 'kebersihan' => 'Kebersihan', 'lainnya' => 'Lainnya'] as $val => $label)
-                            <option value="{{ $val }}" @selected(old('kategori', $ticket?->kategori) === $val)>{{ $label }}</option>
+                            <option value="{{ $val }}" @selected(old('kategori', $ticket?->kategori ?? request('kategori')) === $val)>{{ $label }}</option>
                         @endforeach
                     </select>
                     @error('kategori') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -47,7 +47,7 @@
                 </div>
                 <textarea class="form-control @error('deskripsi') is-invalid @enderror" rows="5" id="deskripsi"
                           name="deskripsi" maxlength="5000" required aria-describedby="ticket-count"
-                          placeholder="Di mana letak kerusakannya? Sejak kapan kendala ini terjadi?">{{ old('deskripsi', $ticket?->deskripsi) }}</textarea>
+                          placeholder="Di mana letak kerusakannya? Sejak kapan kendala ini terjadi?">{{ old('deskripsi', $ticket?->deskripsi ?? request('deskripsi')) }}</textarea>
                 @error('deskripsi') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </section>
 

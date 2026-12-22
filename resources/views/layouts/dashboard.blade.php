@@ -156,7 +156,7 @@
                 </div>
             </header>
 
-            <main class="p-4 flex-grow-1">
+            <main class="p-4 flex-grow-1" style="padding-bottom: 5.5rem !important;">
                 @yield('content')
             </main>
         </div>
@@ -202,5 +202,6 @@
         </script>
     @endif
     @stack('scripts')
+    @include('components.teras-widget')
 </body>
 </html>
