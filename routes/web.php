@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TerasAssistantController;
 use App\Http\Controllers\UnitController;
 use App\Models\TagihanIuran;
 use App\Models\TiketLaporan;
@@ -122,6 +123,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::get('/ktp/{user}', [ProfileController::class, 'showKtp'])->name('ktp.show');
+
+    Route::post('/teras/chat', [TerasAssistantController::class, 'chat'])->middleware('throttle:20,1')->name('teras.chat');
+    Route::post('/teras/reset', [TerasAssistantController::class, 'reset'])->name('teras.reset');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

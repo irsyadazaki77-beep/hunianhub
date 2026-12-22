@@ -202,5 +202,6 @@
         </script>
     @endif
     @stack('scripts')
+    @include('components.teras-widget')
 </body>
 </html>
