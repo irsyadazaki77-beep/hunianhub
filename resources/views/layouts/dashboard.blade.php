@@ -56,9 +56,15 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        @php
+                            $pendingTiketCount = \App\Models\TiketLaporan::where('status', 'pending')->count();
+                        @endphp
                         <a href="{{ route('penanganan.dashboard') }}" class="nav-link {{ request()->routeIs('penanganan.dashboard', 'penanganan.tiket.*') ? 'active' : '' }}">
                             <i class="bi bi-activity"></i>
-                            <span>Tracking Laporan</span>
+                            <span class="flex-grow-1">Tracking Laporan</span>
+                            @if ($pendingTiketCount > 0)
+                                <span class="badge bg-warning text-dark rounded-pill">{{ $pendingTiketCount }}</span>
+                            @endif
                         </a>
                     </li>
                     <li class="nav-item">
@@ -68,9 +74,15 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        @php
+                            $pendingTagihanCount = \App\Models\TagihanIuran::where('status', 'menunggu_verifikasi')->count();
+                        @endphp
                         <a href="{{ route('tagihan.index') }}" class="nav-link {{ request()->routeIs('tagihan.*') ? 'active' : '' }}">
                             <i class="bi bi-receipt"></i>
-                            <span>Kelola Tagihan</span>
+                            <span class="flex-grow-1">Kelola Tagihan</span>
+                            @if ($pendingTagihanCount > 0)
+                                <span class="badge bg-warning text-dark rounded-pill">{{ $pendingTagihanCount }}</span>
+                            @endif
                         </a>
                     </li>
                 </ul>
