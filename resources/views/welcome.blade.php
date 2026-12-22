@@ -124,7 +124,10 @@
                 <div class="row g-3">
                     @forelse ($availableUnits as $unit)
                         <div class="col-md-6">
-                            <div class="card card-subtle bg-white rounded-3 h-100 shadow-sm">
+                            <div class="card card-subtle bg-white rounded-3 h-100 shadow-sm overflow-hidden">
+                                @if ($unit->foto_path)
+                                    <img src="{{ asset('storage/' . $unit->foto_path) }}" alt="{{ $unit->nama_unit }}" class="w-100 object-fit-cover" style="height: 150px;">
+                                @endif
                                 <div class="card-body p-3 d-flex flex-column justify-content-between">
                                     <div>
                                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -132,9 +135,24 @@
                                             <span class="badge bg-success-subtle text-success">Tersedia</span>
                                         </div>
                                         <h6 class="fw-bold mb-1">{{ $unit->nama_unit }}</h6>
-                                        <div class="text-dark fw-semibold small mb-3">
+                                        <div class="text-dark fw-semibold small mb-2">
                                             Rp {{ number_format($unit->nominal_iuran, 0, ',', '.') }} <span class="text-muted fw-normal">/ bulan</span>
                                         </div>
+                                        <div class="d-flex flex-wrap gap-2 text-muted small mb-2">
+                                            @if ($unit->luas_m2)
+                                                <span><i class="bi bi-arrows-fullscreen me-1"></i>{{ $unit->luas_m2 }} m&sup2;</span>
+                                            @endif
+                                            @if ($unit->kapasitas)
+                                                <span><i class="bi bi-people me-1"></i>Maks {{ $unit->kapasitas }} org</span>
+                                            @endif
+                                        </div>
+                                        @if (count($unit->fasilitasList()) > 0)
+                                            <div class="d-flex flex-wrap gap-1 mb-3">
+                                                @foreach (array_slice($unit->fasilitasList(), 0, 4) as $fas)
+                                                    <span class="badge bg-light text-secondary border fw-normal">{{ $fas }}</span>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     </div>
                                     @guest
                                         <a href="{{ route('register', ['unit_id' => $unit->id]) }}" class="btn btn-outline-primary btn-sm w-100 fw-semibold">

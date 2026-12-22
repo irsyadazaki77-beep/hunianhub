@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -32,12 +35,19 @@ class ProfileController extends Controller
             $rules['asal_daerah'] = ['nullable', 'string', 'max:100'];
             $rules['status_penghuni'] = ['nullable', 'in:mahasiswa,pekerja,lainnya'];
             $rules['kontak_darurat'] = ['nullable', 'string', 'max:50'];
+            $rules['tanggal_masuk'] = ['nullable', 'date'];
+            $rules['estimasi_selesai'] = ['nullable', 'date', 'after_or_equal:tanggal_masuk'];
+            $rules['foto_ktp'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
         }
 
         $validated = $request->validate($rules, [
             'name.required' => 'Nama lengkap wajib diisi.',
             'nik.digits' => 'NIK harus tepat 16 digit angka.',
             'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
+            'estimasi_selesai.after_or_equal' => 'Estimasi selesai harus sama atau setelah tanggal masuk.',
+            'foto_ktp.image' => 'File KTP harus berupa gambar.',
+            'foto_ktp.mimes' => 'Format foto KTP harus JPG, JPEG, PNG, atau WEBP.',
+            'foto_ktp.max' => 'Ukuran foto KTP maksimal 2 MB.',
         ]);
 
         $payload = [
@@ -52,6 +62,15 @@ class ProfileController extends Controller
             $payload['asal_daerah'] = $validated['asal_daerah'] ?? null;
             $payload['status_penghuni'] = $validated['status_penghuni'] ?? null;
             $payload['kontak_darurat'] = $validated['kontak_darurat'] ?? null;
+            $payload['tanggal_masuk'] = $validated['tanggal_masuk'] ?? $user->tanggal_masuk;
+            $payload['estimasi_selesai'] = $validated['estimasi_selesai'] ?? null;
+
+            if ($request->hasFile('foto_ktp')) {
+                if ($user->foto_ktp_path && Storage::disk('local')->exists($user->foto_ktp_path)) {
+                    Storage::disk('local')->delete($user->foto_ktp_path);
+                }
+                $payload['foto_ktp_path'] = $request->file('foto_ktp')->store('ktp', 'local');
+            }
 
             $isComplete = ! empty($payload['nik']) && ! empty($payload['asal_daerah']);
             $identityChanged = $payload['nik'] !== $user->nik || $payload['asal_daerah'] !== $user->asal_daerah;
@@ -72,6 +91,15 @@ class ProfileController extends Controller
         $user->update($payload);
 
         return redirect()->route('profile.edit')->with('success', $message);
+    }
+
+    public function showKtp(User $user): StreamedResponse
+    {
+        $auth = Auth::user();
+        abort_unless($auth->role === 'admin' || $auth->id === $user->id, 403, 'Anda tidak memiliki izin mengakses foto KTP ini.');
+        abort_if(empty($user->foto_ktp_path) || ! Storage::disk('local')->exists($user->foto_ktp_path), 404, 'Foto KTP belum diunggah.');
+
+        return Storage::disk('local')->response($user->foto_ktp_path);
     }
 
     public function updatePassword(Request $request): RedirectResponse

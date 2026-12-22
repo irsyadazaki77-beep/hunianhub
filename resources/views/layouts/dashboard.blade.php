@@ -42,9 +42,17 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        @php
+                            $pendingRtCount = \App\Models\User::where('role', 'penghuni')
+                                ->where('status_lapor_rt', 'menunggu_verifikasi')
+                                ->count();
+                        @endphp
                         <a href="{{ route('admin.penghuni.index') }}" class="nav-link {{ request()->routeIs('admin.penghuni.*') ? 'active' : '' }}">
                             <i class="bi bi-person-vcard"></i>
-                            <span>Penduduk Nonpermanen</span>
+                            <span class="flex-grow-1">Penduduk Nonpermanen</span>
+                            @if ($pendingRtCount > 0)
+                                <span class="badge bg-warning text-dark rounded-pill">{{ $pendingRtCount }}</span>
+                            @endif
                         </a>
                     </li>
                     <li class="nav-item">

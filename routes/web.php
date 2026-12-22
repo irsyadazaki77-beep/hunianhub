@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PenghuniController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UnitController;
@@ -35,6 +36,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::middleware('auth')->group(function () {
@@ -83,7 +89,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/penghuni', [PenghuniController::class, 'index'])->name('admin.penghuni.index');
         Route::patch('/penghuni/{user}/verifikasi-rt', [PenghuniController::class, 'verifikasiRt'])->name('admin.penghuni.verifikasi');
         Route::patch('/penghuni/{user}/batal-verifikasi-rt', [PenghuniController::class, 'batalVerifikasiRt'])->name('admin.penghuni.batal-verifikasi');
+        Route::patch('/penghuni/{user}/unit', [PenghuniController::class, 'assignUnit'])->name('admin.penghuni.assign-unit');
+        Route::patch('/penghuni/{user}/checkout', [PenghuniController::class, 'checkout'])->name('admin.penghuni.checkout');
         Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
+        Route::get('/penghuni/export-csv', [PenghuniController::class, 'exportCsv'])->name('admin.penghuni.csv');
     });
 
     Route::middleware('role:penghuni')->prefix('penghuni')->group(function () {
@@ -112,6 +121,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::get('/ktp/{user}', [ProfileController::class, 'showKtp'])->name('ktp.show');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

@@ -31,6 +31,8 @@
                 <th>Status</th>
                 <th>No. HP</th>
                 <th>Kontak Darurat</th>
+                <th>Tgl Masuk</th>
+                <th>Estimasi s.d.</th>
                 <th>Status RT/RW</th>
             </tr>
         </thead>
@@ -45,6 +47,8 @@
                     <td>{{ $p->status_penghuni ? ucfirst($p->status_penghuni) : '-' }}</td>
                     <td>{{ $p->no_hp ?? '-' }}</td>
                     <td>{{ $p->kontak_darurat ?? '-' }}</td>
+                    <td>{{ $p->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
+                    <td>{{ $p->estimasi_selesai?->format('d/m/Y') ?? '-' }}</td>
                     <td>{{ strtoupper(str_replace('_', ' ', $p->status_lapor_rt)) }}</td>
                 </tr>
             @endforeach

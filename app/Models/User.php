@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -12,7 +11,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['unit_id', 'name', 'email', 'no_hp', 'nik', 'asal_daerah', 'status_penghuni', 'kontak_darurat', 'status_lapor_rt', 'role', 'password'])]
+#[Fillable([
+    'unit_id',
+    'name',
+    'email',
+    'no_hp',
+    'nik',
+    'asal_daerah',
+    'status_penghuni',
+    'kontak_darurat',
+    'foto_ktp_path',
+    'tanggal_masuk',
+    'estimasi_selesai',
+    'status_lapor_rt',
+    'role',
+    'password',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -34,15 +48,28 @@ class User extends Authenticatable
         return $this->hasMany(TagihanIuran::class);
     }
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public function riwayatHunians(): HasMany
+    {
+        return $this->hasMany(RiwayatHunian::class)->latest('tanggal_masuk');
+    }
+
+    public function isOverdueLaporRt(): bool
+    {
+        if ($this->role !== 'penghuni' || $this->status_lapor_rt !== 'belum_lapor') {
+            return false;
+        }
+
+        $startDate = $this->tanggal_masuk ?? $this->created_at;
+
+        return $startDate !== null && $startDate->copy()->addHours(24)->isPast();
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
+            'tanggal_masuk' => 'date',
+            'estimasi_selesai' => 'date',
             'password' => 'hashed',
         ];
     }
