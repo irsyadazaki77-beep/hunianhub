@@ -21,9 +21,7 @@
     <div id="terasPanel" class="teras-panel shadow-lg d-none" role="dialog" aria-label="Teras Asisten HunianHub">
         <div class="teras-header d-flex align-items-center justify-content-between px-3 py-2">
             <div class="d-flex align-items-center gap-2">
-                <span class="teras-avatar d-inline-flex align-items-center justify-content-center rounded-circle">
-                    <i class="bi bi-stars"></i>
-                </span>
+                <img src="{{ asset('images/teras-logo.svg') }}" alt="Logo Teras" width="32" height="32" class="rounded-circle flex-shrink-0" style="border: 1px solid rgba(255,255,255,0.2);">
                 <div>
                     <div class="fw-bold text-white small lh-sm">Teras</div>
                     <div class="text-white-50" style="font-size: 0.7rem;">
@@ -69,8 +67,8 @@
     </div>
 
     <!-- Floating Trigger Button -->
-    <button type="button" id="terasToggleBtn" class="btn btn-primary teras-fab shadow d-inline-flex align-items-center gap-2 rounded-pill px-3 py-2 fw-semibold" aria-expanded="false" aria-controls="terasPanel">
-        <i class="bi bi-chat-dots-fill fs-6"></i>
+    <button type="button" id="terasToggleBtn" class="btn btn-primary teras-fab shadow d-inline-flex align-items-center gap-2 rounded-pill ps-2 pe-3 py-2 fw-semibold" aria-expanded="false" aria-controls="terasPanel">
+        <img src="{{ asset('images/teras-logo.svg') }}" alt="" width="24" height="24" class="rounded-circle">
         <span>Tanya Teras</span>
     </button>
 </div>
