@@ -173,9 +173,9 @@
                 @if ($tiket->foto_bukti)
                     <hr>
                     <div class="small fw-semibold mb-2">Foto Bukti Laporan:</div>
-                    <img src="{{ asset('storage/' . $tiket->foto_bukti) }}" alt="Foto bukti" class="img-fluid rounded border mb-2">
+                    <img src="{{ route('tickets.photo', $tiket) }}" alt="Foto bukti" class="img-fluid rounded border mb-2">
                     <div>
-                        <a href="{{ asset('storage/' . $tiket->foto_bukti) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <a href="{{ route('tickets.photo', $tiket) }}" target="_blank" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
                         </a>
                     </div>

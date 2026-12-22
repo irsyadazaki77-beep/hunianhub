@@ -4,6 +4,9 @@
 @section('page_title', 'Tiket Laporan Kerusakan')
 
 @section('content')
+@if (Auth::user()->role === 'penghuni' && ! Auth::user()->unit_id)
+    <div class="alert alert-info">Akun kamu belum terhubung ke unit. Hubungi pengelola agar bisa membuat laporan.</div>
+@endif
 <div class="saas-card overflow-hidden">
     <div class="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
@@ -73,7 +76,7 @@
                                 <a href="{{ route('tickets.show', $ticket) }}" class="btn btn-light border btn-sm" title="Detail">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                @if (Auth::user()->role === 'penghuni' && $ticket->user_id === Auth::id() && $ticket->status === 'pending')
+                                @if (Auth::user()->role === 'penghuni' && $ticket->user_id === Auth::id() && $ticket->status === 'pending' && ! $ticket->riwayat_penanganans_exists)
                                     <a href="{{ route('tickets.edit', $ticket) }}" class="btn btn-light border btn-sm" title="Edit">
                                         <i class="bi bi-pencil"></i>
                                     </a>

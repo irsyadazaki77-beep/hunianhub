@@ -33,10 +33,13 @@ class StoreTicketRequest extends FormRequest
             ],
 
             'foto_bukti' => [
+                'bail',
                 'nullable',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
-                'max:2048'
+                'extensions:jpg,jpeg,png,webp',
+                'max:2048',
+                'dimensions:min_width=1,min_height=1',
             ],
         ];
     }
@@ -55,6 +58,8 @@ class StoreTicketRequest extends FormRequest
 
             'foto_bukti.image' => 'File harus berupa gambar.',
             'foto_bukti.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto_bukti.extensions' => 'Gunakan ekstensi JPG, JPEG, PNG, atau WEBP.',
+            'foto_bukti.dimensions' => 'Foto tidak dapat dibaca.',
             'foto_bukti.max' => 'Ukuran foto maksimal 2 MB.',
         ];
     }

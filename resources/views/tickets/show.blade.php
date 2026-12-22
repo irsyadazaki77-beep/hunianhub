@@ -54,7 +54,10 @@
         <div class="saas-card p-4 h-100">
             <h6 class="fw-bold mb-3">Foto Bukti Kerusakan</h6>
             @if ($ticket->foto_bukti)
-                <img src="{{ route('tickets.photo', $ticket) }}" alt="Foto Bukti" class="img-fluid rounded-3 border w-100" style="max-height: 360px; object-fit: cover;">
+                <img src="{{ route('tickets.photo', $ticket) }}" alt="Foto Bukti" class="img-fluid rounded-3 border w-100" style="max-height: 360px; object-fit: contain;">
+                <a href="{{ route('tickets.download', $ticket) }}" class="btn btn-sm btn-outline-dark mt-3">
+                    <i class="bi bi-download me-1"></i>Unduh foto
+                </a>
             @else
                 <div class="border rounded-3 bg-light p-5 text-center text-muted">
                     <i class="bi bi-image fs-2 d-block mb-2"></i>
