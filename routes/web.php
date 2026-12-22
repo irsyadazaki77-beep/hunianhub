@@ -1,9 +1,121 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PenghuniController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UnitController;
+use App\Models\TagihanIuran;
+use App\Models\TiketLaporan;
+use App\Models\Unit;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    $stats = [
+        'units' => Unit::count(),
+        'units_kosong' => Unit::where('status', 'kosong')->count(),
+        'penghuni' => User::where('role', 'penghuni')->count(),
+        'tercatat_rt' => User::where('role', 'penghuni')->where('status_lapor_rt', 'tercatat_rt')->count(),
+        'tiket_total' => TiketLaporan::count(),
+        'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
+        'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
+    ];
+
+    $availableUnits = Unit::where('status', 'kosong')->orderBy('nama_unit')->take(6)->get();
+
+    $kategoriStats = TiketLaporan::selectRaw('kategori, count(*) as total')
+        ->groupBy('kategori')
+        ->pluck('total', 'kategori');
+
+    return view('welcome', compact('stats', 'availableUnits', 'kategoriStats'));
+})->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
 });
 
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', function () {
+        return auth()->user()->role === 'admin'
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('penghuni.dashboard');
+    })->name('dashboard');
+
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/dashboard', function () {
+            $stats = [
+                'units' => Unit::count(),
+                'units_terisi' => Unit::where('status', 'terisi')->count(),
+                'tiket' => TiketLaporan::count(),
+                'tiket_aktif' => TiketLaporan::whereIn('status', ['pending', 'proses'])->count(),
+                'tiket_pending' => TiketLaporan::where('status', 'pending')->count(),
+                'tiket_proses' => TiketLaporan::where('status', 'proses')->count(),
+                'tiket_selesai' => TiketLaporan::where('status', 'selesai')->count(),
+                'iuran_lunas' => TagihanIuran::where('status', 'lunas')->count(),
+                'iuran_menunggu' => TagihanIuran::where('status', 'menunggu_verifikasi')->count(),
+                'penghuni_total' => User::where('role', 'penghuni')->count(),
+                'penghuni_menunggu' => User::where('role', 'penghuni')->where('status_lapor_rt', 'menunggu_verifikasi')->count(),
+                'penghuni_belum' => User::where('role', 'penghuni')->where('status_lapor_rt', 'belum_lapor')->count(),
+            ];
+
+            $byKategori = TiketLaporan::selectRaw('kategori, count(*) as total')
+                ->groupBy('kategori')
+                ->pluck('total', 'kategori');
+
+            $chartLabels = $byKategori->keys()->map(fn ($k) => strtoupper($k))->values();
+            $chartValues = $byKategori->values();
+
+            if ($chartLabels->isEmpty()) {
+                $chartLabels = collect(['Belum ada data']);
+                $chartValues = collect([0]);
+            }
+
+            $recentTikets = TiketLaporan::with(['unit', 'user'])->latest()->take(5)->get();
+
+            return view('admin.dashboard', compact('stats', 'chartLabels', 'chartValues', 'recentTikets'));
+        })->name('admin.dashboard');
+
+        Route::resource('units', UnitController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+
+        Route::get('/penghuni', [PenghuniController::class, 'index'])->name('admin.penghuni.index');
+        Route::patch('/penghuni/{user}/verifikasi-rt', [PenghuniController::class, 'verifikasiRt'])->name('admin.penghuni.verifikasi');
+        Route::patch('/penghuni/{user}/batal-verifikasi-rt', [PenghuniController::class, 'batalVerifikasiRt'])->name('admin.penghuni.batal-verifikasi');
+        Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
+    });
+
+    Route::middleware('role:penghuni')->prefix('penghuni')->group(function () {
+        Route::get('/dashboard', function () {
+            $user = auth()->user();
+            $unit = $user->unit;
+
+            $tiketBase = TiketLaporan::where('user_id', $user->id);
+            $tagihanBase = TagihanIuran::where('user_id', $user->id);
+
+            $stats = [
+                'tiket' => (clone $tiketBase)->count(),
+                'tiket_aktif' => (clone $tiketBase)->whereIn('status', ['pending', 'proses'])->count(),
+                'tiket_selesai' => (clone $tiketBase)->where('status', 'selesai')->count(),
+                'iuran_lunas' => (clone $tagihanBase)->where('status', 'lunas')->count(),
+                'iuran_belum' => (clone $tagihanBase)->where('status', '!=', 'lunas')->count(),
+            ];
+
+            $recentTikets = (clone $tiketBase)->latest()->take(5)->get();
+            $recentTagihans = (clone $tagihanBase)->latest()->take(5)->get();
+
+            return view('penghuni.dashboard', compact('unit', 'stats', 'recentTikets', 'recentTagihans'));
+        })->name('penghuni.dashboard');
+    });
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+require __DIR__.'/tickets.php';
 require __DIR__.'/penanganan.php';
+require __DIR__.'/tagihan.php';
