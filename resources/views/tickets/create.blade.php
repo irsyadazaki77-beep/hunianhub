@@ -12,7 +12,7 @@
 
 <div class="saas-card p-4" style="max-width: 760px;">
     <h5 class="fw-bold mb-1">Formulir Pengaduan Fasilitas</h5>
-    <p class="text-muted small mb-4">Laporkan kerusakan fasilitas di unit Anda agar segera ditindaklanjuti pengelola.</p>
+    <p class="text-muted small mb-4">Laporkan kerusakan fasilitas di <strong>{{ auth()->user()->unit->nama_unit }}</strong> agar segera ditindaklanjuti pengelola.</p>
 
     <form action="{{ route('tickets.store') }}" method="POST" enctype="multipart/form-data">
         @csrf

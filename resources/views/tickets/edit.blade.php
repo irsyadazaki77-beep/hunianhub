@@ -53,9 +53,13 @@
         <div class="mb-4">
             <label for="foto_bukti" class="form-label small fw-semibold">Ganti Foto Bukti (Opsional)</label>
             <input type="file" class="form-control @error('foto_bukti') is-invalid @enderror" id="foto_bukti" name="foto_bukti" accept="image/*">
+            @error('foto_bukti')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
             @if ($ticket->foto_bukti)
                 <div class="mt-2">
                     <img src="{{ route('tickets.photo', $ticket) }}" alt="Foto Bukti" class="rounded border" style="max-height: 160px;">
+                    <a class="d-block mt-2 small" href="{{ route('tickets.photo', $ticket) }}" target="_blank" rel="noopener">Lihat foto saat ini</a>
                 </div>
             @endif
         </div>

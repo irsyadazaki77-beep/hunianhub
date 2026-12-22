@@ -23,6 +23,7 @@ class TicketController extends Controller
         );
 
         $query = TiketLaporan::with(['user', 'unit'])
+            ->withExists('riwayatPenanganans')
             ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
             ->when($request->filled('q'), fn ($q) => $q->where('judul', 'like', '%' . $request->string('q') . '%'))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
@@ -110,6 +111,15 @@ class TicketController extends Controller
             && Storage::disk('local')->exists($ticket->foto_bukti),
             404
         );
+
+        if ($request->routeIs('tickets.download')) {
+            $extension = pathinfo($ticket->foto_bukti, PATHINFO_EXTENSION);
+
+            return Storage::disk('local')->download(
+                $ticket->foto_bukti,
+                "bukti-tiket-{$ticket->id}.{$extension}"
+            );
+        }
 
         return Storage::disk('local')
             ->response($ticket->foto_bukti);
@@ -199,12 +209,6 @@ class TicketController extends Controller
 
             $this->checkModifyAccess($request, $ticket);
 
-            abort_if(
-                $ticket->riwayatPenanganans()->exists(),
-                409,
-                'Laporan sudah memiliki riwayat penanganan.'
-            );
-
             $foto = $ticket->foto_bukti;
 
             $ticket->delete();
@@ -248,7 +252,8 @@ class TicketController extends Controller
         abort_unless(
             $user->role === 'penghuni'
             && (int) $ticket->user_id === (int) $user->id
-            && $ticket->status === 'pending',
+            && $ticket->status === 'pending'
+            && ! $ticket->riwayatPenanganans()->exists(),
             403
         );
     }
