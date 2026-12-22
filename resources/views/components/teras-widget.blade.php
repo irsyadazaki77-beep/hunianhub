@@ -342,6 +342,7 @@
                             judul: draft.judul,
                             kategori: draft.kategori,
                             deskripsi: draft.deskripsi,
+                            draft_id: draft.draft_id || null,
                             message_index: messageIndex,
                         }),
                     });

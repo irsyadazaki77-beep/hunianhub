@@ -27,7 +27,7 @@ class ProfileController extends Controller
 
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'no_hp' => ['nullable', 'string', 'max:20'],
+            'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{8,20}$/'],
         ];
 
         if ($user->role === 'penghuni') {
@@ -36,12 +36,16 @@ class ProfileController extends Controller
             $rules['status_penghuni'] = ['nullable', 'in:mahasiswa,pekerja,lainnya'];
             $rules['kontak_darurat'] = ['nullable', 'string', 'max:50'];
             $rules['tanggal_masuk'] = ['nullable', 'date'];
-            $rules['estimasi_selesai'] = ['nullable', 'date', 'after_or_equal:tanggal_masuk'];
+            $minTanggalSelesai = $request->filled('tanggal_masuk')
+                ? 'after_or_equal:tanggal_masuk'
+                : ($user->tanggal_masuk ? 'after_or_equal:'.$user->tanggal_masuk->toDateString() : null);
+            $rules['estimasi_selesai'] = array_values(array_filter(['nullable', 'date', $minTanggalSelesai]));
             $rules['foto_ktp'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
         }
 
         $validated = $request->validate($rules, [
             'name.required' => 'Nama lengkap wajib diisi.',
+            'no_hp.regex' => 'Format nomor HP tidak valid (8–20 karakter angka).',
             'nik.digits' => 'NIK harus tepat 16 digit angka.',
             'nik.unique' => 'NIK ini sudah terdaftar pada akun lain.',
             'estimasi_selesai.after_or_equal' => 'Estimasi selesai harus sama atau setelah tanggal masuk.',
@@ -51,17 +55,19 @@ class ProfileController extends Controller
         ]);
 
         $payload = [
-            'name' => $validated['name'],
-            'no_hp' => $validated['no_hp'] ?? null,
+            'name' => trim($validated['name']),
+            'no_hp' => isset($validated['no_hp']) ? trim($validated['no_hp']) : null,
         ];
 
         $message = 'Profil berhasil diperbarui.';
 
         if ($user->role === 'penghuni') {
-            $payload['nik'] = $validated['nik'] ?? null;
-            $payload['asal_daerah'] = $validated['asal_daerah'] ?? null;
+            $nik = isset($validated['nik']) ? trim($validated['nik']) : null;
+            $asalDaerah = isset($validated['asal_daerah']) ? trim($validated['asal_daerah']) : null;
+            $payload['nik'] = $nik !== '' ? $nik : null;
+            $payload['asal_daerah'] = $asalDaerah !== '' ? $asalDaerah : null;
             $payload['status_penghuni'] = $validated['status_penghuni'] ?? null;
-            $payload['kontak_darurat'] = $validated['kontak_darurat'] ?? null;
+            $payload['kontak_darurat'] = isset($validated['kontak_darurat']) ? trim($validated['kontak_darurat']) : null;
             $payload['tanggal_masuk'] = $validated['tanggal_masuk'] ?? $user->tanggal_masuk;
             $payload['estimasi_selesai'] = $validated['estimasi_selesai'] ?? null;
 
@@ -73,7 +79,8 @@ class ProfileController extends Controller
             }
 
             $isComplete = ! empty($payload['nik']) && ! empty($payload['asal_daerah']);
-            $identityChanged = $payload['nik'] !== $user->nik || $payload['asal_daerah'] !== $user->asal_daerah;
+            $identityChanged = $payload['nik'] !== ($user->nik !== null ? trim($user->nik) : null)
+                || $payload['asal_daerah'] !== ($user->asal_daerah !== null ? trim($user->asal_daerah) : null);
 
             if (! $isComplete) {
                 $payload['status_lapor_rt'] = 'belum_lapor';

@@ -238,4 +238,46 @@ class AuthAndUnitTest extends TestCase
 
         $this->assertTrue(Hash::check('newpass123', $user->fresh()->password));
     }
+
+    public function test_csv_export_sanitizes_formula_injection(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createPenghuni([
+            'name' => '=cmd|calc',
+            'asal_daerah' => '+62Malicious',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.penghuni.csv'));
+        $response->assertOk();
+        $content = $response->streamedContent();
+
+        $this->assertStringContainsString("'=cmd|calc", $content);
+        $this->assertStringContainsString("'+62Malicious", $content);
+    }
+
+    public function test_overdue_lapor_rt_detection_and_assign_unit_rejects_occupied(): void
+    {
+        $admin = $this->createAdmin();
+        $occupiedUnit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar Z-99']);
+        $overdueUser = $this->createPenghuni([
+            'status_lapor_rt' => 'belum_lapor',
+            'tanggal_masuk' => now()->subDays(3)->toDateString(),
+        ]);
+
+        $this->assertTrue($overdueUser->isOverdueLaporRt());
+
+        $this->actingAs($admin)
+            ->patch(route('admin.penghuni.assign-unit', $overdueUser), [
+                'unit_id' => $occupiedUnit->id,
+            ])
+            ->assertSessionHasErrors('unit_id');
+    }
+
+    public function test_password_reset_request_returns_generic_status_without_enumeration(): void
+    {
+        $this->post(route('password.email'), [
+            'email' => 'tidakada@hunianhub.test',
+        ])->assertSessionHas('status')
+            ->assertSessionHasNoErrors();
+    }
 }

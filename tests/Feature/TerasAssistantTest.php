@@ -150,4 +150,96 @@ class TerasAssistantTest extends TestCase
 
         $this->assertFalse(session()->has('teras_chat_history'));
     }
+
+    public function test_admin_fast_path_answers_finance_empty_units_and_tokens_without_llm(): void
+    {
+        Http::fake();
+
+        Unit::factory()->kosong()->create(['nama_unit' => 'Kamar C-03']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->postJson(route('teras.chat'), ['message' => 'Rekap keuangan iuran'])
+            ->assertOk()
+            ->assertJson(['mode' => 'local'])
+            ->assertSee('Sudah masuk (lunas)');
+
+        $this->actingAs($admin)
+            ->postJson(route('teras.chat'), ['message' => 'Ada unit kosong?'])
+            ->assertOk()
+            ->assertJson(['mode' => 'local'])
+            ->assertSee('Kamar C-03');
+
+        $this->actingAs($admin)
+            ->postJson(route('teras.chat'), ['message' => 'Cek pemakaian token AI'])
+            ->assertOk()
+            ->assertJson(['mode' => 'local'])
+            ->assertSee('Total token terpakai');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_api_error_falls_back_to_offline_and_refunds_quota(): void
+    {
+        config()->set('services.class_ai.base_url', 'https://router.classai.id/v1');
+        config()->set('services.class_ai.api_key', 'test-key');
+        config()->set('services.class_ai.daily_quota', 5);
+
+        Http::fake([
+            'https://router.classai.id/v1/chat/completions' => Http::response(['error' => 'server error'], 500),
+        ]);
+
+        $user = User::factory()->create(['role' => 'penghuni']);
+        $quotaKey = "teras_quota:{$user->id}:".now()->toDateString();
+
+        $this->actingAs($user)
+            ->postJson(route('teras.chat'), ['message' => 'Ceritakan tips hemat listrik dong'])
+            ->assertOk()
+            ->assertJson([
+                'mode' => 'offline',
+                'quota_remaining' => 5,
+            ]);
+
+        $this->assertSame(0, (int) Cache::get($quotaKey, 0));
+    }
+
+    public function test_draft_id_is_returned_and_marks_draft_sent(): void
+    {
+        config()->set('services.class_ai.base_url', 'https://router.classai.id/v1');
+        config()->set('services.class_ai.api_key', 'test-key');
+
+        Http::fake([
+            'https://router.classai.id/v1/chat/completions' => Http::response([
+                'choices' => [
+                    ['message' => ['content' => "Judul: Lampu lorong mati\nKategori: listrik\nDeskripsi: Lampu di depan kamar mati total sejak semalam."]],
+                ],
+            ], 200),
+        ]);
+
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar D-04']);
+        $user = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $chatRes = $this->actingAs($user)
+            ->postJson(route('teras.chat'), ['message' => 'Lampu lorong depan kamar mati']);
+
+        $chatRes->assertOk();
+        $draftId = $chatRes->json('draft.draft_id');
+        $this->assertNotEmpty($draftId);
+
+        // Pass a wrong message_index to verify matching falls back to draft_id
+        $this->actingAs($user)
+            ->postJson(route('teras.tickets.store'), [
+                'judul' => 'Lampu lorong mati',
+                'kategori' => 'listrik',
+                'deskripsi' => 'Lampu di depan kamar mati total sejak semalam.',
+                'draft_id' => $draftId,
+                'message_index' => 999,
+            ])
+            ->assertCreated();
+
+        $history = session('teras_chat_history', []);
+        $matched = collect($history)->first(fn ($item) => ($item['draft']['draft_id'] ?? null) === $draftId);
+        $this->assertNotNull($matched);
+        $this->assertNotEmpty($matched['draft']['sent_ticket_code'] ?? null);
+    }
 }
