@@ -8,8 +8,8 @@ COPY public ./public
 COPY vite.config.js ./
 RUN npm run build
 
-# Stage 2: PHP 8.3 runtime for Laravel 13 + DomPDF + MySQL/Postgres/SQLite
-FROM php:8.3-cli-bookworm AS app
+# Stage 2: PHP 8.4 runtime for Laravel 13 + Symfony 8.2 + DomPDF + MySQL/Postgres/SQLite
+FROM php:8.4-cli-bookworm AS app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -39,7 +39,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
 COPY . .
 COPY --from=assets /app/public/build ./public/build
