@@ -47,6 +47,44 @@ class TicketTest extends TestCase
         ]);
     }
 
+    public function test_create_and_edit_share_the_photo_picker_and_description_limit(): void
+    {
+        $ticket = $this->ticket();
+        $this->actingAs($this->owner);
+
+        foreach ([route('tickets.create'), route('tickets.edit', $ticket)] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('enctype="multipart/form-data"', false)
+                ->assertSee('maxlength="5000"', false)
+                ->assertSee('id="ticket-count"', false)
+                ->assertSee('id="ticket-drop"', false)
+                ->assertSee('id="foto_bukti"', false)
+                ->assertSee('id="ticket-lightbox"', false);
+        }
+    }
+
+    public function test_invalid_replacement_keeps_the_saved_photo_and_form_values(): void
+    {
+        $path = 'tiket-laporan/asli.png';
+        Storage::disk('local')->put($path, UploadedFile::fake()->image('asli.png')->get());
+        $ticket = $this->ticket(['foto_bukti' => $path]);
+        $editUrl = route('tickets.edit', $ticket);
+
+        $this->actingAs($this->owner)->from($editUrl)
+            ->put(route('tickets.update', $ticket), [
+                'judul' => 'Lampu teras padam',
+                'foto_bukti' => UploadedFile::fake()->image('besar.jpg')->size(2049),
+            ] + $this->fields())
+            ->assertRedirect($editUrl)
+            ->assertSessionHasErrors(['foto_bukti' => 'Ukuran foto maksimal 2 MB.']);
+
+        $this->get($editUrl)->assertOk()->assertSee('Lampu teras padam')
+            ->assertSee(route('tickets.photo', $ticket));
+        $this->assertSame($path, $ticket->refresh()->foto_bukti);
+        $this->assertSame('Lampu mati', $ticket->judul);
+        Storage::disk('local')->assertExists($path);
+    }
+
     public function test_guest_must_log_in(): void
     {
         $ticket = $this->ticket();

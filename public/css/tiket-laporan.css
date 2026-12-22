@@ -1,0 +1,128 @@
+.ticket-editor {
+    --pad: clamp(1rem, 2.5vw, 2rem);
+    max-width: 1060px;
+    margin: 0 auto;
+}
+.ticket-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    color: #536059;
+    text-decoration: none;
+    font-size: .875rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+.ticket-back:hover { color: var(--bs-primary); text-decoration: underline; }
+.ticket-heading, .ticket-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.25rem var(--pad);
+}
+.ticket-heading { justify-content: space-between; border-bottom: 1px solid #e5e2dc; }
+.ticket-unit {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    background: #eaf3ed;
+    color: #28533f;
+    font-weight: 600;
+    font-size: .85rem;
+    border-radius: 2rem;
+    padding: .5rem .9rem;
+    overflow-wrap: anywhere;
+}
+.ticket-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    padding: var(--pad);
+    gap: var(--pad);
+}
+.ticket-columns > section + section { border-left: 1px solid #e5e2dc; padding-left: var(--pad); }
+.ticket-columns h2 {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+.ticket-columns h2 i { color: var(--bs-primary); font-size: 1.15rem; }
+.ticket-columns h2 small { margin-left: auto; color: #736f67; font-size: .78rem; font-weight: 500; }
+.ticket-columns .form-label { font-size: .875rem; font-weight: 600; margin-bottom: .375rem; }
+.ticket-columns .form-control, .ticket-columns .form-select {
+    background-color: white;
+    min-height: 44px;
+    border-radius: .55rem;
+    font-size: .925rem;
+}
+.ticket-columns textarea { resize: vertical; }
+.ticket-actions { border-top: 1px solid #e5e2dc; justify-content: flex-end; gap: .65rem; }
+.ticket-actions .btn { min-height: 44px; padding: .6rem 1.25rem; font-size: .9rem; }
+.ticket-picker:not([hidden]) {
+    min-height: 275px;
+    border: 1.5px dashed #99b5a4;
+    border-radius: .85rem;
+    background: #f5faf7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    padding: 1rem;
+    color: var(--bs-primary);
+    cursor: pointer;
+}
+.ticket-picker:hover, #ticket-drop.dragging .ticket-picker { background: #eaf4ee; border-color: var(--bs-primary); }
+#ticket-drop.dragging, #ticket-drop:has(input:focus-visible) {
+    outline: 3px solid #40866d;
+    outline-offset: 3px;
+    border-radius: .85rem;
+}
+#ticket-drop.dragging * { pointer-events: none; }
+#ticket-file { overflow-wrap: anywhere; font-size: .875rem; font-weight: 600; margin: .85rem 0; }
+#ticket-controls:not([hidden]) { display: flex; }
+#ticket-hint, #ticket-error { font-size: .8rem; }
+.ticket-zoom {
+    position: relative;
+    display: block;
+    border-radius: .75rem;
+    overflow: hidden;
+    background: #f5f4f0;
+    cursor: zoom-in;
+}
+.ticket-zoom img { display: block; width: 100%; max-height: 360px; object-fit: contain; }
+#ticket-preview img { height: 215px; }
+.ticket-zoom span {
+    position: absolute;
+    right: .65rem;
+    bottom: .65rem;
+    color: white;
+    background: #15221dd9;
+    border-radius: 2rem;
+    padding: .4rem .75rem;
+    font-size: .8rem;
+}
+#ticket-lightbox { padding: 0; background: transparent; border: 0; max-width: 94vw; max-height: 95dvh; }
+#ticket-lightbox::backdrop { background: rgb(12 19 16 / 90%); }
+#ticket-lightbox img {
+    display: block;
+    width: min(90vw, 1080px);
+    height: 78vh;
+    object-fit: contain;
+    margin-top: .75rem;
+}
+body:has(#ticket-lightbox[open]) { overflow: hidden; }
+@media (max-width: 850px), (min-width: 992px) and (max-width: 1100px) {
+    .ticket-columns { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .ticket-columns > section + section { border: 0; border-top: 1px solid #e5e2dc; padding: 1.5rem 0 0; }
+    .ticket-picker:not([hidden]) { min-height: 206px; }
+}
+@media (max-width: 575px) {
+    .ticket-heading { gap: .75rem; }
+    .ticket-actions .btn { flex-grow: 1; padding-inline: .65rem; }
+    .ticket-columns .form-control, .ticket-columns .form-select { font-size: 1rem; }
+    #ticket-preview img { height: 180px; }
+}
