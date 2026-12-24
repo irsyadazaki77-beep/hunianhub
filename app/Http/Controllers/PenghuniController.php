@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\PendudukNonpermanenExport;
 use App\Models\RiwayatHunian;
 use App\Models\Unit;
 use App\Models\User;
@@ -12,6 +13,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PenghuniController extends Controller
@@ -186,6 +189,19 @@ class PenghuniController extends Controller
         return $pdf->download('rekap-penduduk-nonpermanen-rtrw.pdf');
     }
 
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        $status = $request->string('status_lapor_rt')->toString();
+        $search = $request->string('q')->trim()->toString();
+
+        $penghunis = $this->filteredQuery($status, $search)->get();
+
+        return Excel::download(
+            new PendudukNonpermanenExport($penghunis),
+            'rekap-penduduk-nonpermanen-rtrw.xlsx'
+        );
+    }
+
     public function exportCsv(Request $request): StreamedResponse
     {
         $status = $request->string('status_lapor_rt')->toString();
@@ -195,8 +211,8 @@ class PenghuniController extends Controller
 
         return response()->streamDownload(function () use ($penghunis) {
             $handle = fopen('php://output', 'w');
-            // UTF-8 BOM for Microsoft Excel compatibility
-            fwrite($handle, "\xEF\xBB\xBF");
+            // UTF-8 BOM + sep=; agar Excel (semua locale termasuk Indonesia) memisah kolom otomatis
+            fwrite($handle, "\xEF\xBB\xBFsep=;\r\n");
 
             fputcsv($handle, [
                 'No',
@@ -211,7 +227,7 @@ class PenghuniController extends Controller
                 'Tanggal Masuk',
                 'Estimasi Selesai',
                 'Status Lapor RT/RW',
-            ]);
+            ], ';');
 
             foreach ($penghunis as $i => $p) {
                 fputcsv($handle, [
@@ -227,7 +243,7 @@ class PenghuniController extends Controller
                     $p->tanggal_masuk?->format('Y-m-d') ?? '-',
                     $p->estimasi_selesai?->format('Y-m-d') ?? '-',
                     strtoupper(str_replace('_', ' ', $p->status_lapor_rt)),
-                ]);
+                ], ';');
             }
 
             fclose($handle);
@@ -238,6 +254,10 @@ class PenghuniController extends Controller
 
     private function csvSafe(string $value): string
     {
+        if ($value === '-') {
+            return $value;
+        }
+
         if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
             return "'".$value;
         }

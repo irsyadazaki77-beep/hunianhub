@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/penghuni/{user}/unit', [PenghuniController::class, 'assignUnit'])->name('admin.penghuni.assign-unit');
         Route::patch('/penghuni/{user}/checkout', [PenghuniController::class, 'checkout'])->name('admin.penghuni.checkout');
         Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
+        Route::get('/penghuni/export-excel', [PenghuniController::class, 'exportExcel'])->name('admin.penghuni.excel');
         Route::get('/penghuni/export-csv', [PenghuniController::class, 'exportCsv'])->name('admin.penghuni.csv');
     });
 

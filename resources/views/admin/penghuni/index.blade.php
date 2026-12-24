@@ -44,7 +44,7 @@
     <div class="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <h6 class="fw-bold mb-0">Daftar Penghuni Nonpermanen (Permendagri No. 74 Tahun 2022)</h6>
-            <div class="text-muted small">Verifikasi wajib lapor 1x24 jam, atur penempatan/check-out unit, dan ekspor PDF/CSV untuk RT/RW.</div>
+            <div class="text-muted small">Verifikasi wajib lapor 1x24 jam, atur penempatan/check-out unit, dan ekspor PDF/Excel untuk RT/RW.</div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <form method="GET" action="{{ route('admin.penghuni.index') }}" class="d-flex flex-wrap align-items-center gap-2">
@@ -60,11 +60,11 @@
                     <a href="{{ route('admin.penghuni.index') }}" class="btn btn-light border btn-sm text-muted">Reset</a>
                 @endif
             </form>
-            <a href="{{ route('admin.penghuni.csv', array_filter(['status_lapor_rt' => $status, 'q' => $search ?? ''])) }}" class="btn btn-outline-success btn-sm fw-semibold">
-                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
+            <a href="{{ route('admin.penghuni.pdf', array_filter(['status_lapor_rt' => $status, 'q' => $search ?? ''])) }}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
             </a>
-            <a href="{{ route('admin.penghuni.pdf', array_filter(['status_lapor_rt' => $status, 'q' => $search ?? ''])) }}" class="btn btn-primary btn-sm fw-semibold">
-                <i class="bi bi-file-earmark-pdf me-1"></i>Cetak PDF
+            <a href="{{ route('admin.penghuni.excel', array_filter(['status_lapor_rt' => $status, 'q' => $search ?? ''])) }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
             </a>
         </div>
     </div>

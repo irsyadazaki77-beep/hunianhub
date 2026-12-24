@@ -217,10 +217,14 @@ class AuthAndUnitTest extends TestCase
         $this->actingAs($penghuni)->get(route('units.index'))->assertForbidden();
         $this->actingAs($penghuni)->get(route('admin.penghuni.index'))->assertForbidden();
         $this->actingAs($penghuni)->get(route('admin.penghuni.csv'))->assertForbidden();
+        $this->actingAs($penghuni)->get(route('admin.penghuni.excel'))->assertForbidden();
         $this->actingAs($penghuni)->get(route('admin.penghuni.pdf'))->assertForbidden();
 
         $this->actingAs($admin)->get(route('penghuni.dashboard'))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.penghuni.csv'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.penghuni.excel'))
+            ->assertOk()
+            ->assertDownload('rekap-penduduk-nonpermanen-rtrw.xlsx');
         $this->actingAs($admin)->get(route('admin.penghuni.pdf'))->assertOk();
     }
 
