@@ -178,11 +178,16 @@
                 @if ($tiket->foto_bukti)
                     <hr>
                     <div class="small fw-semibold mb-2">Foto Bukti Laporan:</div>
-                    <img src="{{ route('tickets.photo', $tiket) }}" alt="Foto bukti" class="img-fluid rounded border mb-2">
+                    <img src="{{ route('tickets.photo', $tiket) }}" alt="Foto bukti"
+                         class="img-fluid rounded border mb-2" style="cursor: zoom-in;"
+                         data-lightbox-src="{{ route('tickets.photo', $tiket) }}"
+                         data-lightbox-title="Foto Bukti Laporan — {{ $tiket->judul }}">
                     <div>
-                        <a href="{{ route('tickets.photo', $tiket) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-lightbox-src="{{ route('tickets.photo', $tiket) }}"
+                                data-lightbox-title="Foto Bukti Laporan — {{ $tiket->judul }}">
                             <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
-                        </a>
+                        </button>
                     </div>
                 @endif
             </div>
@@ -288,10 +293,15 @@
 
                         @if ($riwayat->foto_hasil)
                             <div class="mb-2">
-                                <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil penanganan" class="img-thumbnail d-block mb-2" style="max-height: 220px;">
-                                <a href="{{ asset('storage/' . $riwayat->foto_hasil) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil penanganan"
+                                     class="img-thumbnail d-block mb-2" style="max-height: 220px; cursor: zoom-in;"
+                                     data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                                     data-lightbox-title="Foto Hasil Penanganan — {{ $riwayat->admin?->name ?? 'Admin' }}">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                                        data-lightbox-title="Foto Hasil Penanganan — {{ $riwayat->admin?->name ?? 'Admin' }}">
                                     <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
-                                </a>
+                                </button>
                             </div>
                         @endif
 
@@ -320,4 +330,6 @@
         </div>
     </div>
 </div>
+
+@include('penanganan.partials.photo_lightbox')
 @endsection

@@ -314,11 +314,81 @@ function bindQuickNotes() {
     });
 }
 
+function bindDashboardTabHash() {
+    const tabList = document.getElementById('penangananDashboardTabs');
+    if (!tabList) {
+        return;
+    }
+
+    const tabMap = {
+        '#ringkasan': 'btn-tab-ringkasan',
+        '#terbaru': 'btn-tab-terbaru',
+        '#semua-tiket': 'btn-tab-semua-tiket',
+    };
+
+    const reverseMap = Object.fromEntries(
+        Object.entries(tabMap).map(([hash, id]) => [id, hash])
+    );
+
+    const activateFromHash = () => {
+        const targetId = tabMap[window.location.hash];
+        if (!targetId) {
+            return;
+        }
+        const btn = document.getElementById(targetId);
+        if (btn && window.bootstrap?.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+    };
+
+    tabList.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
+        btn.addEventListener('shown.bs.tab', () => {
+            const hash = reverseMap[btn.id];
+            if (hash && window.location.hash !== hash) {
+                window.history.replaceState(null, '', hash);
+            }
+        });
+    });
+
+    activateFromHash();
+}
+
+function bindPhotoLightbox() {
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-lightbox-src]');
+        if (!trigger) {
+            return;
+        }
+
+        const modalEl = document.getElementById('photoLightboxModal');
+        const imgEl = document.getElementById('photoLightboxImg');
+        const titleEl = document.getElementById('photoLightboxTitle');
+        const linkEl = document.getElementById('photoLightboxOpenLink');
+
+        if (!modalEl || !imgEl || !window.bootstrap?.Modal) {
+            return;
+        }
+
+        const src = trigger.dataset.lightboxSrc || '';
+        imgEl.src = src;
+        if (titleEl) {
+            titleEl.textContent = trigger.dataset.lightboxTitle || 'Preview Foto';
+        }
+        if (linkEl) {
+            linkEl.href = src;
+        }
+
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     showFlashMessage();
     bindConfirmForms();
     bindQuickNotes();
+    bindPhotoLightbox();
     initTabelTiket();
     initTabelRiwayat();
     bindKpiQuickFilter();
+    bindDashboardTabHash();
 });

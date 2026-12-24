@@ -231,7 +231,15 @@ class DashboardController extends Controller
                 );
             })
             ->editColumn('kategori', fn (TiketLaporan $tiket) => '<span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">'.e($tiket->kategori).'</span>')
-            ->editColumn('status', fn (TiketLaporan $tiket) => $this->badgeStatus($tiket->status))
+            ->editColumn('status', function (TiketLaporan $tiket) {
+                $html = $this->badgeStatus($tiket->status);
+
+                if ($tiket->status !== 'selesai' && $tiket->created_at?->lte(now()->subDays(3))) {
+                    $html .= ' <span class="status-pill status-pill-danger text-nowrap mt-1"><span class="dot"></span>Terlambat</span>';
+                }
+
+                return $html;
+            })
             ->editColumn('created_at', fn (TiketLaporan $tiket) => $tiket->created_at?->format('d M Y H:i') ?? '-')
             ->addColumn('aksi', function (TiketLaporan $tiket) use ($user) {
                 $detailUrl = route('penanganan.tiket.show', $tiket);

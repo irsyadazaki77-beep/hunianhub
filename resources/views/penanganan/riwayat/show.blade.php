@@ -50,7 +50,15 @@
         @if ($riwayat->foto_hasil)
             <hr>
             <div class="small fw-semibold mb-2">Foto Hasil Penanganan:</div>
-            <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil" class="img-fluid rounded border" style="max-height: 360px;">
+            <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil"
+                 class="img-fluid rounded border d-block mb-2" style="max-height: 360px; cursor: zoom-in;"
+                 data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                 data-lightbox-title="Foto Hasil Penanganan #{{ $riwayat->id }}">
+            <button type="button" class="btn btn-sm btn-outline-primary"
+                    data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                    data-lightbox-title="Foto Hasil Penanganan #{{ $riwayat->id }}">
+                <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
+            </button>
         @endif
     </div>
 
@@ -69,4 +77,6 @@
         </div>
     @endif
 </div>
+
+@include('penanganan.partials.photo_lightbox')
 @endsection

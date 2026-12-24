@@ -304,6 +304,9 @@
                             @else
                                 <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                             @endif
+                            @if ($item->status !== 'selesai' && $item->created_at?->lte(now()->subDays(3)))
+                                <span class="status-pill status-pill-danger ms-1"><span class="dot"></span>Terlambat</span>
+                            @endif
                         </td>
                         <td class="text-nowrap"><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }} log</span></td>
                         <td class="small text-muted text-nowrap">{{ $item->created_at?->format('d M Y H:i') }}</td>

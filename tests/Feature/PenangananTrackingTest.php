@@ -647,4 +647,48 @@ class PenangananTrackingTest extends TestCase
             (string) $response->headers->get('content-type')
         );
     }
+
+    public function test_overdue_badge_and_photo_lightbox_modal_render_properly(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create();
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiketTerlambat = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Atap bocor lama',
+            'status' => 'pending',
+            'created_at' => now()->subDays(5),
+        ]);
+
+        $tiketSelesai = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Kunci pintu sudah beres',
+            'status' => 'selesai',
+            'created_at' => now()->subDays(6),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('Terlambat');
+
+        $json = $this->actingAs($admin)
+            ->getJson(route('penanganan.tiket.data'))
+            ->assertOk()
+            ->json('data');
+
+        $rowTerlambat = collect($json)->firstWhere('judul', $tiketTerlambat->judul);
+        $rowSelesai = collect($json)->firstWhere('judul', $tiketSelesai->judul);
+
+        $this->assertStringContainsString('Terlambat', $rowTerlambat['status']);
+        $this->assertStringNotContainsString('Terlambat', $rowSelesai['status']);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.tiket.show', $tiketTerlambat))
+            ->assertOk()
+            ->assertSee('id="photoLightboxModal"', false);
+    }
 }
