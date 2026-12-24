@@ -220,6 +220,28 @@
 
                         <div class="mb-3">
                             <label for="catatan" class="form-label fw-semibold">Catatan Penanganan</label>
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Laporan diterima, teknisi sedang dijadwalkan untuk pengecekan lokasi."
+                                        data-quick-status="proses">
+                                    + Teknisi dijadwalkan
+                                </button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Sedang dalam pengecekan dan menunggu ketersediaan sparepart."
+                                        data-quick-status="proses">
+                                    + Menunggu sparepart
+                                </button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Perbaikan telah selesai dilakukan dan fasilitas sudah diuji coba normal."
+                                        data-quick-status="selesai">
+                                    + Selesai &amp; diuji
+                                </button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Laporan sedang menunggu antrean penanganan dari pengelola."
+                                        data-quick-status="pending">
+                                    + Antrean pending
+                                </button>
+                            </div>
                             <textarea name="catatan" id="catatan" rows="3" class="form-control" placeholder="Tuliskan tindakan yang dilakukan atau perkembangan penanganan..." required>{{ old('catatan') }}</textarea>
                         </div>
 

@@ -22,7 +22,7 @@
 {{-- Kartu Ringkasan --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card border-0 shadow-sm h-100 kpi-filter-card" data-kpi-filter="" role="button" tabindex="0" title="Klik untuk menampilkan semua tiket">
             <div class="card-body">
                 <div class="text-muted small">Total Tiket</div>
                 <div class="fs-3 fw-bold text-primary">{{ $stats['total'] }}</div>
@@ -32,7 +32,7 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning kpi-filter-card" data-kpi-filter="pending" role="button" tabindex="0" title="Klik untuk memfilter tiket Pending">
             <div class="card-body">
                 <div class="text-muted small">Pending</div>
                 <div class="fs-3 fw-bold text-warning">{{ $stats['pending'] }}</div>
@@ -42,7 +42,7 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-info">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-info kpi-filter-card" data-kpi-filter="proses" role="button" tabindex="0" title="Klik untuk memfilter tiket Diproses">
             <div class="card-body">
                 <div class="text-muted small">Diproses</div>
                 <div class="fs-3 fw-bold text-info">{{ $stats['proses'] }}</div>
@@ -52,7 +52,7 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success kpi-filter-card" data-kpi-filter="selesai" role="button" tabindex="0" title="Klik untuk memfilter tiket Selesai">
             <div class="card-body">
                 <div class="text-muted small">Selesai</div>
                 <div class="fs-3 fw-bold text-success">{{ $stats['selesai'] }}</div>
@@ -238,7 +238,7 @@
 </div>
 
 {{-- DataTables Daftar Semua Tiket + Filter --}}
-<div class="card border-0 shadow-sm">
+<div id="sectionDaftarTiket" class="card border-0 shadow-sm">
     <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Daftar Tiket Laporan (DataTables)</h6>
         @if (auth()->user()->role === 'admin')

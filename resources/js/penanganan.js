@@ -232,9 +232,72 @@ function initTabelRiwayat() {
     }, filterIds, 'btnResetFilter');
 }
 
+function bindKpiQuickFilter() {
+    const kpiCards = document.querySelectorAll('[data-kpi-filter]');
+    const statusSelect = document.getElementById('filterStatus');
+    const targetSection = document.getElementById('sectionDaftarTiket');
+
+    if (!kpiCards.length || !statusSelect) {
+        return;
+    }
+
+    const syncActiveCard = () => {
+        const current = statusSelect.value || '';
+        kpiCards.forEach((card) => {
+            card.classList.toggle('is-active', (card.dataset.kpiFilter || '') === current);
+        });
+    };
+
+    kpiCards.forEach((card) => {
+        const applyFilter = () => {
+            statusSelect.value = card.dataset.kpiFilter || '';
+            statusSelect.dispatchEvent(new Event('change'));
+            syncActiveCard();
+            if (targetSection) {
+                targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        };
+
+        card.addEventListener('click', applyFilter);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                applyFilter();
+            }
+        });
+    });
+
+    statusSelect.addEventListener('change', syncActiveCard);
+    document.getElementById('btnResetFilter')?.addEventListener('click', () => {
+        setTimeout(syncActiveCard, 0);
+    });
+}
+
+function bindQuickNotes() {
+    document.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-quick-note]');
+        if (!chip) {
+            return;
+        }
+
+        const textarea = document.getElementById('catatan');
+        if (textarea) {
+            textarea.value = chip.dataset.quickNote || '';
+            textarea.focus();
+        }
+
+        const statusSelect = document.getElementById('status');
+        if (statusSelect && chip.dataset.quickStatus) {
+            statusSelect.value = chip.dataset.quickStatus;
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     showFlashMessage();
     bindConfirmForms();
+    bindQuickNotes();
     initTabelTiket();
     initTabelRiwayat();
+    bindKpiQuickFilter();
 });

@@ -526,4 +526,36 @@ class PenangananTrackingTest extends TestCase
         $ownerResponse->assertOk();
         $ownerResponse->assertDownload("tracking-tiket-{$tiket->id}.pdf");
     }
+
+    public function test_dashboard_kpi_quick_filter_and_admin_quick_note_chips_render_properly(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create();
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('data-kpi-filter="pending"', false)
+            ->assertSee('data-kpi-filter="proses"', false)
+            ->assertSee('data-kpi-filter="selesai"', false)
+            ->assertSee('id="sectionDaftarTiket"', false);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.tiket.show', $tiket))
+            ->assertOk()
+            ->assertSee('data-quick-note=', false)
+            ->assertSee('Teknisi dijadwalkan');
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.tiket.show', $tiket))
+            ->assertOk()
+            ->assertDontSee('data-quick-note=', false);
+    }
 }
