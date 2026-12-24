@@ -95,6 +95,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
         Route::get('/penghuni/export-excel', [PenghuniController::class, 'exportExcel'])->name('admin.penghuni.excel');
         Route::get('/penghuni/export-csv', [PenghuniController::class, 'exportCsv'])->name('admin.penghuni.csv');
+        Route::get('/penghuni/{user}/surat-lapor', [PenghuniController::class, 'cetakSuratLapor'])->name('admin.penghuni.surat-lapor');
     });
 
     Route::middleware('role:penghuni')->prefix('penghuni')->group(function () {
