@@ -224,6 +224,12 @@ function initTabelRiwayat() {
         tanggal_mulai: 'filterMulai',
         tanggal_selesai: 'filterSelesai',
     }, filterIds, 'btnResetFilter');
+    bindExportUrlSync('btnExportPdf', {
+        status_update: 'filterStatus',
+        unit_id: 'filterUnit',
+        tanggal_mulai: 'filterMulai',
+        tanggal_selesai: 'filterSelesai',
+    }, filterIds, 'btnResetFilter');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -14,6 +14,12 @@
 
     @if (auth()->user()->role === 'admin')
         <div class="d-flex flex-wrap gap-2">
+            <a id="btnExportPdf"
+               href="{{ route('penanganan.riwayat.export-pdf') }}"
+               data-base-url="{{ route('penanganan.riwayat.export-pdf') }}"
+               class="btn btn-outline-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+            </a>
             <a id="btnExportExcel"
                href="{{ route('penanganan.riwayat.export-excel') }}"
                data-base-url="{{ route('penanganan.riwayat.export-excel') }}"

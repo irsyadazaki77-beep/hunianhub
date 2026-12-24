@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateStatusTiketRequest;
 use App\Models\RiwayatPenanganan;
 use App\Models\TiketLaporan;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -25,6 +27,22 @@ class TiketPenangananController extends Controller
         ]);
 
         return view('penanganan.tiket.show', compact('tiket'));
+    }
+
+    public function exportPdf(Request $request, TiketLaporan $tiket): Response
+    {
+        $user = $request->user();
+        abort_if($user->role !== 'admin' && $tiket->user_id !== $user->id, 403, 'Anda tidak memiliki akses ke tiket ini.');
+
+        $tiket->load([
+            'user',
+            'unit',
+            'riwayatPenanganans' => fn ($q) => $q->with('admin')->orderBy('created_at')->orderBy('id'),
+        ]);
+
+        return Pdf::loadView('penanganan.tiket.export_pdf', compact('tiket'))
+            ->setPaper('a4', 'portrait')
+            ->download("tracking-tiket-{$tiket->id}.pdf");
     }
 
     public function updateStatus(UpdateStatusTiketRequest $request, TiketLaporan $tiket): RedirectResponse

@@ -85,16 +85,21 @@
     ];
 @endphp
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <a href="{{ route('penanganan.dashboard') }}" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-arrow-left me-1"></i> Kembali ke Dashboard
     </a>
 
-    @if (auth()->user()->role === 'admin')
-        <a href="{{ route('penanganan.riwayat.create', ['tiket_id' => $tiket->id]) }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-plus-circle me-1"></i> Tambah Riwayat via Form CRUD
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('penanganan.tiket.export-pdf', $tiket) }}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
         </a>
-    @endif
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('penanganan.riwayat.create', ['tiket_id' => $tiket->id]) }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Tambah Riwayat via Form CRUD
+            </a>
+        @endif
+    </div>
 </div>
 
 {{-- Progress Penanganan Stepper --}}

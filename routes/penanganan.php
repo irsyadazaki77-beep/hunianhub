@@ -13,6 +13,7 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('penanganan')->name('penanganan.')->group(function () {
             Route::get('/tiket/export-excel', [DashboardController::class, 'exportExcel'])->name('tiket.export-excel');
             Route::get('/riwayat/export-excel', [RiwayatPenangananController::class, 'exportExcel'])->name('riwayat.export-excel');
+            Route::get('/riwayat/export-pdf', [RiwayatPenangananController::class, 'exportPdf'])->name('riwayat.export-pdf');
             Route::get('/riwayat/create', [RiwayatPenangananController::class, 'create'])->name('riwayat.create');
             Route::post('/riwayat', [RiwayatPenangananController::class, 'store'])->name('riwayat.store');
             Route::get('/riwayat/{riwayat}/edit', [RiwayatPenangananController::class, 'edit'])->name('riwayat.edit');
@@ -25,6 +26,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('penanganan')->name('penanganan.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/tiket-data', [DashboardController::class, 'tiketData'])->name('tiket.data');
+        Route::get('/tiket/{tiket}/export-pdf', [TiketPenangananController::class, 'exportPdf'])->name('tiket.export-pdf');
         Route::get('/tiket/{tiket}', [TiketPenangananController::class, 'show'])->name('tiket.show');
 
         Route::get('/riwayat', [RiwayatPenangananController::class, 'index'])->name('riwayat.index');

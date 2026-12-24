@@ -451,4 +451,79 @@ class PenangananTrackingTest extends TestCase
             (string) $response->headers->get('content-type')
         );
     }
+
+    public function test_admin_can_export_riwayat_pdf_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar G-03']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Engsel pintu lepas',
+            'status' => 'selesai',
+        ]);
+
+        RiwayatPenanganan::create([
+            'tiket_laporan_id' => $tiket->id,
+            'admin_id' => $admin->id,
+            'status_update' => 'selesai',
+            'catatan' => 'Engsel sudah diganti baru.',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.riwayat.export-pdf'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.riwayat.export-pdf', [
+                'status_update' => 'selesai',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('riwayat-penanganan.pdf');
+        $this->assertStringContainsString(
+            'application/pdf',
+            (string) $response->headers->get('content-type')
+        );
+    }
+
+    public function test_admin_and_owner_can_export_tiket_tracking_pdf_while_other_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unitA = Unit::factory()->terisi()->create();
+        $unitB = Unit::factory()->terisi()->create();
+        $owner = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitA->id]);
+        $other = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitB->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $owner->id,
+            'unit_id' => $unitA->id,
+            'judul' => 'Kran wastafel bocor',
+            'status' => 'proses',
+        ]);
+
+        RiwayatPenanganan::create([
+            'tiket_laporan_id' => $tiket->id,
+            'admin_id' => $admin->id,
+            'status_update' => 'proses',
+            'catatan' => 'Sedang disiapkan seal baru.',
+        ]);
+
+        $this->actingAs($other)
+            ->get(route('penanganan.tiket.export-pdf', $tiket))
+            ->assertForbidden();
+
+        $adminResponse = $this->actingAs($admin)
+            ->get(route('penanganan.tiket.export-pdf', $tiket));
+        $adminResponse->assertOk();
+        $adminResponse->assertDownload("tracking-tiket-{$tiket->id}.pdf");
+
+        $ownerResponse = $this->actingAs($owner)
+            ->get(route('penanganan.tiket.export-pdf', $tiket));
+        $ownerResponse->assertOk();
+        $ownerResponse->assertDownload("tracking-tiket-{$tiket->id}.pdf");
+    }
 }
