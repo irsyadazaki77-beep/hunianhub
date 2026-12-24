@@ -173,6 +173,14 @@ function initTabelTiket() {
         tanggal_mulai: 'filterMulai',
         tanggal_selesai: 'filterSelesai',
     }, filterIds, 'btnResetFilter');
+
+    // Sesuaikan lebar kolom DataTables saat tab "Semua Tiket" dibuka
+    const semuaTiketTabBtn = document.getElementById('btn-tab-semua-tiket');
+    if (semuaTiketTabBtn) {
+        semuaTiketTabBtn.addEventListener('shown.bs.tab', () => {
+            table.columns.adjust();
+        });
+    }
 }
 
 function initTabelRiwayat() {
@@ -236,6 +244,7 @@ function bindKpiQuickFilter() {
     const kpiCards = document.querySelectorAll('[data-kpi-filter]');
     const statusSelect = document.getElementById('filterStatus');
     const targetSection = document.getElementById('sectionDaftarTiket');
+    const semuaTiketTabBtn = document.getElementById('btn-tab-semua-tiket');
 
     if (!kpiCards.length || !statusSelect) {
         return;
@@ -250,11 +259,16 @@ function bindKpiQuickFilter() {
 
     kpiCards.forEach((card) => {
         const applyFilter = () => {
+            if (semuaTiketTabBtn && window.bootstrap?.Tab) {
+                window.bootstrap.Tab.getOrCreateInstance(semuaTiketTabBtn).show();
+            }
             statusSelect.value = card.dataset.kpiFilter || '';
             statusSelect.dispatchEvent(new Event('change'));
             syncActiveCard();
             if (targetSection) {
-                targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(() => {
+                    targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 150);
             }
         };
 

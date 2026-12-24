@@ -255,3 +255,35 @@ div.dt-search {
 .text-status-warning { color: #c2410c !important; }
 .text-status-info { color: #475569 !important; }
 .text-status-success { color: #2f5e4e !important; }
+
+.penanganan-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.35rem;
+    background-color: #f3f1ec;
+    border: 1px solid #e5e2dc;
+    border-radius: 10px;
+}
+
+.penanganan-tabs .nav-link {
+    color: #57534e;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    border: none;
+    background: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.penanganan-tabs .nav-link:hover {
+    background-color: #e7e5e0;
+    color: #1c1917;
+}
+
+.penanganan-tabs .nav-link.active {
+    background-color: #2f5e4e;
+    color: #ffffff;
+    font-weight: 600;
+}

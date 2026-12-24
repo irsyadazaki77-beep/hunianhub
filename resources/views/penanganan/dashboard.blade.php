@@ -117,6 +117,33 @@
     </div>
 </div>
 
+{{-- Sub-Menu Navigasi Dashboard Tracking --}}
+<div class="mb-4">
+    <ul class="nav penanganan-tabs" id="penangananDashboardTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="btn-tab-ringkasan" data-bs-toggle="tab" data-bs-target="#tab-ringkasan" type="button" role="tab" aria-controls="tab-ringkasan" aria-selected="true">
+                <i class="bi bi-pie-chart me-1"></i> Ringkasan &amp; Grafik
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="btn-tab-terbaru" data-bs-toggle="tab" data-bs-target="#tab-terbaru" type="button" role="tab" aria-controls="tab-terbaru" aria-selected="false">
+                <i class="bi bi-clock-history me-1"></i> Tiket Terbaru
+                <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ $tiketTerbaru->count() }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="btn-tab-semua-tiket" data-bs-toggle="tab" data-bs-target="#tab-semua-tiket" type="button" role="tab" aria-controls="tab-semua-tiket" aria-selected="false">
+                <i class="bi bi-table me-1"></i> Semua Tiket
+                <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ $stats['total'] }}</span>
+            </button>
+        </li>
+    </ul>
+</div>
+
+<div class="tab-content" id="penangananDashboardTabContent">
+    {{-- Tab 1: Ringkasan & Grafik --}}
+    <div class="tab-pane fade show active" id="tab-ringkasan" role="tabpanel" aria-labelledby="btn-tab-ringkasan" tabindex="0">
+
 {{-- Grafik Analitik & Ringkasan Hunian --}}
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-5">
@@ -235,6 +262,11 @@
     </div>
 </div>
 
+    </div>
+
+    {{-- Tab 2: 5 Tiket Terbaru --}}
+    <div class="tab-pane fade" id="tab-terbaru" role="tabpanel" aria-labelledby="btn-tab-terbaru" tabindex="0">
+
 {{-- 5 Tiket Terbaru --}}
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -290,6 +322,11 @@
         </table>
     </div>
 </div>
+
+    </div>
+
+    {{-- Tab 3: Semua Tiket (DataTables) --}}
+    <div class="tab-pane fade" id="tab-semua-tiket" role="tabpanel" aria-labelledby="btn-tab-semua-tiket" tabindex="0">
 
 {{-- DataTables Daftar Semua Tiket + Filter --}}
 <div id="sectionDaftarTiket" class="card border-0 shadow-sm">
@@ -368,6 +405,8 @@
                 </thead>
             </table>
         </div>
+    </div>
+</div>
     </div>
 </div>
 @endsection
