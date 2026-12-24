@@ -380,4 +380,42 @@ class PenangananTrackingTest extends TestCase
         $this->assertNotNull($tiket->unit_id);
         $this->assertSame(1, Unit::count());
     }
+
+    public function test_admin_can_export_riwayat_excel_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar E-01']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'AC kurang dingin',
+            'status' => 'selesai',
+        ]);
+
+        RiwayatPenanganan::create([
+            'tiket_laporan_id' => $tiket->id,
+            'admin_id' => $admin->id,
+            'status_update' => 'selesai',
+            'catatan' => 'Freon sudah ditambah dan filter dibersihkan.',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.riwayat.export-excel'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.riwayat.export-excel', [
+                'status_update' => 'selesai',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('riwayat-penanganan.xlsx');
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('content-type')
+        );
+    }
 }

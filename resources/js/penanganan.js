@@ -172,7 +172,52 @@ function initTabelRiwayat() {
         },
     });
 
+    const syncExportUrl = () => {
+        const exportBtn = document.getElementById('btnExportExcel');
+        if (!exportBtn) {
+            return;
+        }
+
+        const baseUrl = exportBtn.dataset.baseUrl || exportBtn.getAttribute('href');
+        const params = new URLSearchParams();
+        const statusUpdate = document.getElementById('filterStatus')?.value || '';
+        const unitId = document.getElementById('filterUnit')?.value || '';
+        const tanggalMulai = document.getElementById('filterMulai')?.value || '';
+        const tanggalSelesai = document.getElementById('filterSelesai')?.value || '';
+
+        if (statusUpdate) {
+            params.set('status_update', statusUpdate);
+        }
+        if (unitId) {
+            params.set('unit_id', unitId);
+        }
+        if (tanggalMulai) {
+            params.set('tanggal_mulai', tanggalMulai);
+        }
+        if (tanggalSelesai) {
+            params.set('tanggal_selesai', tanggalSelesai);
+        }
+
+        const query = params.toString();
+        exportBtn.href = query ? `${baseUrl}?${query}` : baseUrl;
+    };
+
+    filterIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', syncExportUrl);
+        }
+    });
+
+    const resetBtn = document.getElementById('btnResetFilter');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            setTimeout(syncExportUrl, 0);
+        });
+    }
+
     bindFilterEvents(table, filterIds, 'btnResetFilter');
+    syncExportUrl();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
