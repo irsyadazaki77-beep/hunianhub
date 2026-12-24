@@ -56,13 +56,13 @@
 
     @if (auth()->user()->role === 'admin')
         <div class="card-footer bg-white d-flex justify-content-end gap-2">
-            <a href="{{ route('penanganan.riwayat.edit', $riwayat) }}" class="btn btn-warning btn-sm">
+            <a href="{{ route('penanganan.riwayat.edit', $riwayat) }}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-pencil me-1"></i> Edit
             </a>
             <form action="{{ route('penanganan.riwayat.destroy', $riwayat) }}" method="POST" class="form-confirm" data-title="Hapus Riwayat?" data-text="Catatan riwayat ini akan dihapus permanen." data-confirm-text="Ya, Hapus">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn btn-danger btn-sm">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
                     <i class="bi bi-trash me-1"></i> Hapus
                 </button>
             </form>
