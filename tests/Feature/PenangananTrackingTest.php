@@ -558,4 +558,60 @@ class PenangananTrackingTest extends TestCase
             ->assertOk()
             ->assertDontSee('data-quick-note=', false);
     }
+
+    public function test_chart_data_endpoint_and_sla_metrics_respect_role_isolation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unitA = Unit::factory()->terisi()->create();
+        $unitB = Unit::factory()->terisi()->create();
+        $penghuniA = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitA->id]);
+        $penghuniB = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitB->id]);
+
+        // Tiket terlambat (> 3 hari belum selesai) milik Penghuni A
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuniA->id,
+            'unit_id' => $unitA->id,
+            'status' => 'pending',
+            'created_at' => now()->subDays(5),
+            'updated_at' => now()->subDays(5),
+        ]);
+
+        // Tiket selesai milik Penghuni B
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuniB->id,
+            'unit_id' => $unitB->id,
+            'status' => 'selesai',
+            'created_at' => now()->subDays(1),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('50% (1/2)')
+            ->assertSee('1 Tiket Terlambat');
+
+        $this->actingAs($penghuniB)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('100% (1/1)')
+            ->assertSee('SLA Aman');
+
+        $adminChart = $this->actingAs($admin)
+            ->getJson(route('penanganan.chart-data', ['days' => 7]))
+            ->assertOk()
+            ->assertJsonStructure(['days', 'labels', 'masuk', 'selesai'])
+            ->assertJsonPath('days', 7)
+            ->assertJsonCount(7, 'labels');
+
+        $this->assertSame(2, array_sum($adminChart->json('masuk')));
+        $this->assertSame(1, array_sum($adminChart->json('selesai')));
+
+        $penghuniBChart = $this->actingAs($penghuniB)
+            ->getJson(route('penanganan.chart-data', ['days' => 7]))
+            ->assertOk();
+
+        $this->assertSame(1, array_sum($penghuniBChart->json('masuk')));
+        $this->assertSame(1, array_sum($penghuniBChart->json('selesai')));
+    }
 }

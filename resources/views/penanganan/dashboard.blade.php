@@ -82,6 +82,41 @@
     </div>
 </div>
 
+{{-- Ringkasan SLA & Persentase Penyelesaian --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-7">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-dark">
+                        <i class="bi bi-check2-all text-primary me-1"></i>Tingkat Penyelesaian Tiket
+                    </span>
+                    <span class="small fw-bold text-primary tabular-nums">{{ $stats['persentase_selesai'] }}% ({{ $stats['selesai'] }}/{{ $stats['total'] }})</span>
+                </div>
+                <div class="progress" style="height: 8px; background-color: #e5e2dc;">
+                    <div class="progress-bar bg-primary" role="progressbar"
+                         style="width: {{ $stats['persentase_selesai'] }}%;"
+                         aria-valuenow="{{ $stats['persentase_selesai'] }}"
+                         aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+            </div>
+            <div class="col-md-5 text-md-end">
+                @if ($stats['terlambat'] > 0)
+                    <span class="status-pill status-pill-danger">
+                        <span class="dot"></span>
+                        {{ $stats['terlambat'] }} Tiket Terlambat (&gt; 3 hari)
+                    </span>
+                @else
+                    <span class="status-pill status-pill-success">
+                        <span class="dot"></span>
+                        SLA Aman — Tidak Ada Tiket Terlambat
+                    </span>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Grafik Analitik & Ringkasan Hunian --}}
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-5">
@@ -177,6 +212,25 @@
                     </div>
                 @endif
             </div>
+        </div>
+    </div>
+</div>
+
+{{-- Grafik Tren Tiket (Fetch JSON - Pengayaan Modul 15) --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-graph-up text-primary me-2"></i>Tren Tiket Masuk vs Selesai
+        </h6>
+        <select id="selectTrenDays" class="form-select form-select-sm" style="width: auto;">
+            <option value="7">7 Hari Terakhir</option>
+            <option value="14" selected>14 Hari Terakhir</option>
+            <option value="30">30 Hari Terakhir</option>
+        </select>
+    </div>
+    <div class="card-body">
+        <div style="position: relative; height: 240px;">
+            <canvas id="chartTrenTiket" data-url="{{ route('penanganan.chart-data') }}"></canvas>
         </div>
     </div>
 </div>

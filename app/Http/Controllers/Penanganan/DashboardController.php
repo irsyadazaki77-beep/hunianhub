@@ -24,15 +24,23 @@ class DashboardController extends Controller
         $baseQuery = TiketLaporan::query()
             ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id));
 
+        $total = (clone $baseQuery)->count();
+        $selesai = (clone $baseQuery)->where('status', 'selesai')->count();
+
         $stats = [
-            'total' => (clone $baseQuery)->count(),
+            'total' => $total,
             'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
             'proses' => (clone $baseQuery)->where('status', 'proses')->count(),
-            'selesai' => (clone $baseQuery)->where('status', 'selesai')->count(),
+            'selesai' => $selesai,
             'bulan_ini' => (clone $baseQuery)
                 ->whereYear('created_at', now()->year)
                 ->whereMonth('created_at', now()->month)
                 ->count(),
+            'terlambat' => (clone $baseQuery)
+                ->whereIn('status', ['pending', 'proses'])
+                ->where('created_at', '<=', now()->subDays(3))
+                ->count(),
+            'persentase_selesai' => $total > 0 ? (int) round(($selesai / $total) * 100) : 0,
         ];
 
         $rataRataWaktu = $this->hitungRataRataWaktuSelesai($user->role === 'admin' ? null : $user->id);
@@ -98,6 +106,48 @@ class DashboardController extends Controller
             'chartStatus',
             'ringkasanHunian'
         ));
+    }
+
+    public function chartData(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $days = in_array($request->integer('days'), [7, 14, 30], true) ? $request->integer('days') : 14;
+        $startDate = now()->subDays($days - 1)->startOfDay();
+
+        $baseQuery = TiketLaporan::query()
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id));
+
+        $masukPerHari = (clone $baseQuery)
+            ->where('created_at', '>=', $startDate)
+            ->get(['created_at'])
+            ->groupBy(fn (TiketLaporan $t) => $t->created_at?->toDateString())
+            ->map->count();
+
+        $selesaiPerHari = (clone $baseQuery)
+            ->where('status', 'selesai')
+            ->where('updated_at', '>=', $startDate)
+            ->get(['updated_at'])
+            ->groupBy(fn (TiketLaporan $t) => $t->updated_at?->toDateString())
+            ->map->count();
+
+        $labels = [];
+        $masuk = [];
+        $selesai = [];
+
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $key = $date->toDateString();
+            $labels[] = $date->format('d M');
+            $masuk[] = (int) ($masukPerHari[$key] ?? 0);
+            $selesai[] = (int) ($selesaiPerHari[$key] ?? 0);
+        }
+
+        return response()->json([
+            'days' => $days,
+            'labels' => $labels,
+            'masuk' => $masuk,
+            'selesai' => $selesai,
+        ]);
     }
 
     public function exportExcel(Request $request): BinaryFileResponse

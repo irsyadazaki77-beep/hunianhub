@@ -25,6 +25,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::prefix('penanganan')->name('penanganan.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/chart-data', [DashboardController::class, 'chartData'])->name('chart-data');
         Route::get('/tiket-data', [DashboardController::class, 'tiketData'])->name('tiket.data');
         Route::get('/tiket/{tiket}/export-pdf', [TiketPenangananController::class, 'exportPdf'])->name('tiket.export-pdf');
         Route::get('/tiket/{tiket}', [TiketPenangananController::class, 'show'])->name('tiket.show');
