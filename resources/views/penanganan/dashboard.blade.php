@@ -333,12 +333,20 @@
     <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Daftar Tiket Laporan (DataTables)</h6>
         @if (auth()->user()->role === 'admin')
-            <a id="btnExportTiketExcel"
-               href="{{ route('penanganan.tiket.export-excel') }}"
-               data-base-url="{{ route('penanganan.tiket.export-excel') }}"
-               class="btn btn-outline-success btn-sm">
-                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+                <a id="btnExportTiketPdf"
+                   href="{{ route('penanganan.tiket.export-list-pdf') }}"
+                   data-base-url="{{ route('penanganan.tiket.export-list-pdf') }}"
+                   class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+                </a>
+                <a id="btnExportTiketExcel"
+                   href="{{ route('penanganan.tiket.export-excel') }}"
+                   data-base-url="{{ route('penanganan.tiket.export-excel') }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+                </a>
+            </div>
         @endif
     </div>
     <div class="card-body">

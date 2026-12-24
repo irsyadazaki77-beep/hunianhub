@@ -173,6 +173,13 @@ function initTabelTiket() {
         tanggal_mulai: 'filterMulai',
         tanggal_selesai: 'filterSelesai',
     }, filterIds, 'btnResetFilter');
+    bindExportUrlSync('btnExportTiketPdf', {
+        status: 'filterStatus',
+        kategori: 'filterKategori',
+        unit_id: 'filterUnit',
+        tanggal_mulai: 'filterMulai',
+        tanggal_selesai: 'filterSelesai',
+    }, filterIds, 'btnResetFilter');
 
     // Sesuaikan lebar kolom DataTables saat tab "Semua Tiket" dibuka
     const semuaTiketTabBtn = document.getElementById('btn-tab-semua-tiket');

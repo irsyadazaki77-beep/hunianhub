@@ -9,8 +9,10 @@ use App\Models\TagihanIuran;
 use App\Models\TiketLaporan;
 use App\Models\Unit;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -160,6 +162,35 @@ class DashboardController extends Controller
             new TiketTrackingExport($filters),
             'daftar-tiket-tracking.xlsx'
         );
+    }
+
+    public function exportPdf(Request $request): Response
+    {
+        abort_if($request->user()?->role !== 'admin', 403, 'Hanya Admin / Pengelola yang dapat mengunduh laporan ini.');
+
+        $filters = $request->only(['status', 'kategori', 'unit_id', 'tanggal_mulai', 'tanggal_selesai']);
+        $status = $filters['status'] ?? null;
+        $kategori = $filters['kategori'] ?? null;
+        $unitId = $filters['unit_id'] ?? null;
+        $tanggalMulai = $filters['tanggal_mulai'] ?? null;
+        $tanggalSelesai = $filters['tanggal_selesai'] ?? null;
+
+        $tikets = TiketLaporan::query()
+            ->with(['user', 'unit'])
+            ->withCount('riwayatPenanganans')
+            ->when(filled($status), fn ($q) => $q->where('status', $status))
+            ->when(filled($kategori), fn ($q) => $q->where('kategori', $kategori))
+            ->when(filled($unitId), fn ($q) => $q->where('unit_id', (int) $unitId))
+            ->when(filled($tanggalMulai), fn ($q) => $q->whereDate('created_at', '>=', $tanggalMulai))
+            ->when(filled($tanggalSelesai), fn ($q) => $q->whereDate('created_at', '<=', $tanggalSelesai))
+            ->latest('id')
+            ->get();
+
+        $unitNama = filled($unitId) ? Unit::query()->whereKey((int) $unitId)->value('nama_unit') : null;
+
+        return Pdf::loadView('penanganan.tiket.export_list_pdf', compact('tikets', 'filters', 'unitNama'))
+            ->setPaper('a4', 'landscape')
+            ->download('daftar-tiket-tracking.pdf');
     }
 
     public function tiketData(Request $request): JsonResponse

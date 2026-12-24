@@ -614,4 +614,37 @@ class PenangananTrackingTest extends TestCase
         $this->assertSame(1, array_sum($penghuniBChart->json('masuk')));
         $this->assertSame(1, array_sum($penghuniBChart->json('selesai')));
     }
+
+    public function test_admin_can_export_tiket_tracking_list_pdf_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar H-04']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Saklar lampu kamar macet',
+            'kategori' => 'listrik',
+            'status' => 'proses',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.tiket.export-list-pdf'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.tiket.export-list-pdf', [
+                'status' => 'proses',
+                'kategori' => 'listrik',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('daftar-tiket-tracking.pdf');
+        $this->assertStringContainsString(
+            'application/pdf',
+            (string) $response->headers->get('content-type')
+        );
+    }
 }
