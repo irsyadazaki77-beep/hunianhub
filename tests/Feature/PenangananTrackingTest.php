@@ -418,4 +418,37 @@ class PenangananTrackingTest extends TestCase
             (string) $response->headers->get('content-type')
         );
     }
+
+    public function test_admin_can_export_tiket_tracking_excel_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar F-02']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Stop kontak panas',
+            'kategori' => 'listrik',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.tiket.export-excel'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.tiket.export-excel', [
+                'status' => 'pending',
+                'kategori' => 'listrik',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('daftar-tiket-tracking.xlsx');
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('content-type')
+        );
+    }
 }

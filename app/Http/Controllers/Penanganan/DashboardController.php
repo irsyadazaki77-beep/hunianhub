@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Penanganan;
 
+use App\Exports\TiketTrackingExport;
 use App\Http\Controllers\Controller;
 use App\Models\RiwayatPenanganan;
 use App\Models\TagihanIuran;
@@ -11,6 +12,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class DashboardController extends Controller
@@ -95,6 +98,18 @@ class DashboardController extends Controller
             'chartStatus',
             'ringkasanHunian'
         ));
+    }
+
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        abort_if($request->user()?->role !== 'admin', 403, 'Hanya Admin / Pengelola yang dapat mengunduh laporan ini.');
+
+        $filters = $request->only(['status', 'kategori', 'unit_id', 'tanggal_mulai', 'tanggal_selesai']);
+
+        return Excel::download(
+            new TiketTrackingExport($filters),
+            'daftar-tiket-tracking.xlsx'
+        );
     }
 
     public function tiketData(Request $request): JsonResponse
