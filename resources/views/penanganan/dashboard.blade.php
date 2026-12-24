@@ -22,7 +22,7 @@
 {{-- Kartu Ringkasan --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card border-0 shadow-sm h-100 kpi-filter-card" data-kpi-filter="" role="button" tabindex="0" title="Klik untuk menampilkan semua tiket">
             <div class="card-body">
                 <div class="text-muted small">Total Tiket</div>
                 <div class="fs-3 fw-bold text-primary">{{ $stats['total'] }}</div>
@@ -32,30 +32,30 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
+        <div class="card border-0 shadow-sm h-100 accent-border-warning kpi-filter-card" data-kpi-filter="pending" role="button" tabindex="0" title="Klik untuk memfilter tiket Pending">
             <div class="card-body">
                 <div class="text-muted small">Pending</div>
-                <div class="fs-3 fw-bold text-warning">{{ $stats['pending'] }}</div>
+                <div class="fs-3 fw-bold text-status-warning">{{ $stats['pending'] }}</div>
                 <div class="small text-muted">Menunggu proses</div>
             </div>
         </div>
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-info">
+        <div class="card border-0 shadow-sm h-100 accent-border-info kpi-filter-card" data-kpi-filter="proses" role="button" tabindex="0" title="Klik untuk memfilter tiket Diproses">
             <div class="card-body">
                 <div class="text-muted small">Diproses</div>
-                <div class="fs-3 fw-bold text-info">{{ $stats['proses'] }}</div>
+                <div class="fs-3 fw-bold text-status-info">{{ $stats['proses'] }}</div>
                 <div class="small text-muted">Sedang ditangani</div>
             </div>
         </div>
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+        <div class="card border-0 shadow-sm h-100 accent-border-success kpi-filter-card" data-kpi-filter="selesai" role="button" tabindex="0" title="Klik untuk memfilter tiket Selesai">
             <div class="card-body">
                 <div class="text-muted small">Selesai</div>
-                <div class="fs-3 fw-bold text-success">{{ $stats['selesai'] }}</div>
+                <div class="fs-3 fw-bold text-status-success">{{ $stats['selesai'] }}</div>
                 <div class="small text-muted">Tuntas ditangani</div>
             </div>
         </div>
@@ -81,6 +81,68 @@
         </div>
     </div>
 </div>
+
+{{-- Ringkasan SLA & Persentase Penyelesaian --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-7">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-dark">
+                        <i class="bi bi-check2-all text-primary me-1"></i>Tingkat Penyelesaian Tiket
+                    </span>
+                    <span class="small fw-bold text-primary tabular-nums">{{ $stats['persentase_selesai'] }}% ({{ $stats['selesai'] }}/{{ $stats['total'] }})</span>
+                </div>
+                <div class="progress" style="height: 8px; background-color: #e5e2dc;">
+                    <div class="progress-bar bg-primary" role="progressbar"
+                         style="width: {{ $stats['persentase_selesai'] }}%;"
+                         aria-valuenow="{{ $stats['persentase_selesai'] }}"
+                         aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+            </div>
+            <div class="col-md-5 text-md-end">
+                @if ($stats['terlambat'] > 0)
+                    <span class="status-pill status-pill-danger">
+                        <span class="dot"></span>
+                        {{ $stats['terlambat'] }} Tiket Terlambat (&gt; 3 hari)
+                    </span>
+                @else
+                    <span class="status-pill status-pill-success">
+                        <span class="dot"></span>
+                        SLA Aman — Tidak Ada Tiket Terlambat
+                    </span>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Sub-Menu Navigasi Dashboard Tracking --}}
+<div class="mb-4">
+    <ul class="nav penanganan-tabs" id="penangananDashboardTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="btn-tab-ringkasan" data-bs-toggle="tab" data-bs-target="#tab-ringkasan" type="button" role="tab" aria-controls="tab-ringkasan" aria-selected="true">
+                <i class="bi bi-pie-chart me-1"></i> Ringkasan &amp; Grafik
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="btn-tab-terbaru" data-bs-toggle="tab" data-bs-target="#tab-terbaru" type="button" role="tab" aria-controls="tab-terbaru" aria-selected="false">
+                <i class="bi bi-clock-history me-1"></i> Tiket Terbaru
+                <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ $tiketTerbaru->count() }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="btn-tab-semua-tiket" data-bs-toggle="tab" data-bs-target="#tab-semua-tiket" type="button" role="tab" aria-controls="tab-semua-tiket" aria-selected="false">
+                <i class="bi bi-table me-1"></i> Semua Tiket
+                <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ $stats['total'] }}</span>
+            </button>
+        </li>
+    </ul>
+</div>
+
+<div class="tab-content" id="penangananDashboardTabContent">
+    {{-- Tab 1: Ringkasan & Grafik --}}
+    <div class="tab-pane fade show active" id="tab-ringkasan" role="tabpanel" aria-labelledby="btn-tab-ringkasan" tabindex="0">
 
 {{-- Grafik Analitik & Ringkasan Hunian --}}
 <div class="row g-3 mb-4">
@@ -135,19 +197,19 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-door-closed text-success me-1"></i> Unit Terisi</span>
-                            <span class="badge bg-success rounded-pill">{{ $ringkasanHunian['unit_terisi'] }}</span>
+                            <span class="status-pill status-pill-success">{{ $ringkasanHunian['unit_terisi'] }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-door-open text-secondary me-1"></i> Unit Kosong</span>
-                            <span class="badge bg-secondary rounded-pill">{{ $ringkasanHunian['unit_kosong'] }}</span>
+                            <span class="status-pill status-pill-info">{{ $ringkasanHunian['unit_kosong'] }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                            <span class="small text-muted"><i class="bi bi-hourglass-split text-warning me-1"></i> Tagihan Verifikasi</span>
-                            <span class="badge bg-warning text-dark rounded-pill">{{ $ringkasanHunian['tagihan_menunggu'] }}</span>
+                            <span class="small text-muted"><i class="bi bi-hourglass-split text-status-warning me-1"></i> Tagihan Verifikasi</span>
+                            <span class="status-pill status-pill-warning">{{ $ringkasanHunian['tagihan_menunggu'] }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-exclamation-circle text-danger me-1"></i> Tagihan Belum Bayar</span>
-                            <span class="badge bg-danger rounded-pill">{{ $ringkasanHunian['tagihan_belum'] }}</span>
+                            <span class="status-pill status-pill-danger">{{ $ringkasanHunian['tagihan_belum'] }}</span>
                         </li>
                     </ul>
                 @else
@@ -162,7 +224,7 @@
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-receipt text-danger me-1"></i> Tagihan Belum Lunas</span>
-                            <span class="badge {{ $ringkasanHunian['tagihan_belum'] > 0 ? 'bg-danger' : 'bg-success' }} rounded-pill">
+                            <span class="status-pill {{ $ringkasanHunian['tagihan_belum'] > 0 ? 'status-pill-danger' : 'status-pill-success' }}">
                                 {{ $ringkasanHunian['tagihan_belum'] }}
                             </span>
                         </li>
@@ -180,6 +242,30 @@
         </div>
     </div>
 </div>
+
+{{-- Grafik Tren Tiket (Fetch JSON - Pengayaan Modul 15) --}}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="fw-bold mb-0">
+            <i class="bi bi-graph-up text-primary me-2"></i>Tren Tiket Masuk vs Selesai
+        </h6>
+        <select id="selectTrenDays" class="form-select form-select-sm" style="width: auto;">
+            <option value="7">7 Hari Terakhir</option>
+            <option value="14" selected>14 Hari Terakhir</option>
+            <option value="30">30 Hari Terakhir</option>
+        </select>
+    </div>
+    <div class="card-body">
+        <div style="position: relative; height: 240px;">
+            <canvas id="chartTrenTiket" data-url="{{ route('penanganan.chart-data') }}"></canvas>
+        </div>
+    </div>
+</div>
+
+    </div>
+
+    {{-- Tab 2: 5 Tiket Terbaru --}}
+    <div class="tab-pane fade" id="tab-terbaru" role="tabpanel" aria-labelledby="btn-tab-terbaru" tabindex="0">
 
 {{-- 5 Tiket Terbaru --}}
 <div class="card border-0 shadow-sm mb-4">
@@ -218,6 +304,9 @@
                             @else
                                 <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                             @endif
+                            @if ($item->status !== 'selesai' && $item->created_at?->lte(now()->subDays(3)))
+                                <span class="status-pill status-pill-danger ms-1"><span class="dot"></span>Terlambat</span>
+                            @endif
                         </td>
                         <td class="text-nowrap"><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }} log</span></td>
                         <td class="small text-muted text-nowrap">{{ $item->created_at?->format('d M Y H:i') }}</td>
@@ -237,10 +326,31 @@
     </div>
 </div>
 
+    </div>
+
+    {{-- Tab 3: Semua Tiket (DataTables) --}}
+    <div class="tab-pane fade" id="tab-semua-tiket" role="tabpanel" aria-labelledby="btn-tab-semua-tiket" tabindex="0">
+
 {{-- DataTables Daftar Semua Tiket + Filter --}}
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-3">
+<div id="sectionDaftarTiket" class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Daftar Tiket Laporan (DataTables)</h6>
+        @if (auth()->user()->role === 'admin')
+            <div class="d-flex flex-wrap gap-2">
+                <a id="btnExportTiketPdf"
+                   href="{{ route('penanganan.tiket.export-list-pdf') }}"
+                   data-base-url="{{ route('penanganan.tiket.export-list-pdf') }}"
+                   class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+                </a>
+                <a id="btnExportTiketExcel"
+                   href="{{ route('penanganan.tiket.export-excel') }}"
+                   data-base-url="{{ route('penanganan.tiket.export-excel') }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+                </a>
+            </div>
+        @endif
     </div>
     <div class="card-body">
         <div class="row g-2 mb-3 align-items-end">
@@ -306,6 +416,8 @@
                 </thead>
             </table>
         </div>
+    </div>
+</div>
     </div>
 </div>
 @endsection

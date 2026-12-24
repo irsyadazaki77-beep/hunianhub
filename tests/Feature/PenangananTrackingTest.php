@@ -418,4 +418,277 @@ class PenangananTrackingTest extends TestCase
             (string) $response->headers->get('content-type')
         );
     }
+
+    public function test_admin_can_export_tiket_tracking_excel_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar F-02']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Stop kontak panas',
+            'kategori' => 'listrik',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.tiket.export-excel'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.tiket.export-excel', [
+                'status' => 'pending',
+                'kategori' => 'listrik',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('daftar-tiket-tracking.xlsx');
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('content-type')
+        );
+    }
+
+    public function test_admin_can_export_riwayat_pdf_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar G-03']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Engsel pintu lepas',
+            'status' => 'selesai',
+        ]);
+
+        RiwayatPenanganan::create([
+            'tiket_laporan_id' => $tiket->id,
+            'admin_id' => $admin->id,
+            'status_update' => 'selesai',
+            'catatan' => 'Engsel sudah diganti baru.',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.riwayat.export-pdf'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.riwayat.export-pdf', [
+                'status_update' => 'selesai',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('riwayat-penanganan.pdf');
+        $this->assertStringContainsString(
+            'application/pdf',
+            (string) $response->headers->get('content-type')
+        );
+    }
+
+    public function test_admin_and_owner_can_export_tiket_tracking_pdf_while_other_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unitA = Unit::factory()->terisi()->create();
+        $unitB = Unit::factory()->terisi()->create();
+        $owner = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitA->id]);
+        $other = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitB->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $owner->id,
+            'unit_id' => $unitA->id,
+            'judul' => 'Kran wastafel bocor',
+            'status' => 'proses',
+        ]);
+
+        RiwayatPenanganan::create([
+            'tiket_laporan_id' => $tiket->id,
+            'admin_id' => $admin->id,
+            'status_update' => 'proses',
+            'catatan' => 'Sedang disiapkan seal baru.',
+        ]);
+
+        $this->actingAs($other)
+            ->get(route('penanganan.tiket.export-pdf', $tiket))
+            ->assertForbidden();
+
+        $adminResponse = $this->actingAs($admin)
+            ->get(route('penanganan.tiket.export-pdf', $tiket));
+        $adminResponse->assertOk();
+        $adminResponse->assertDownload("tracking-tiket-{$tiket->id}.pdf");
+
+        $ownerResponse = $this->actingAs($owner)
+            ->get(route('penanganan.tiket.export-pdf', $tiket));
+        $ownerResponse->assertOk();
+        $ownerResponse->assertDownload("tracking-tiket-{$tiket->id}.pdf");
+    }
+
+    public function test_dashboard_kpi_quick_filter_and_admin_quick_note_chips_render_properly(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create();
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiket = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('data-kpi-filter="pending"', false)
+            ->assertSee('data-kpi-filter="proses"', false)
+            ->assertSee('data-kpi-filter="selesai"', false)
+            ->assertSee('id="sectionDaftarTiket"', false);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.tiket.show', $tiket))
+            ->assertOk()
+            ->assertSee('data-quick-note=', false)
+            ->assertSee('Teknisi dijadwalkan');
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.tiket.show', $tiket))
+            ->assertOk()
+            ->assertDontSee('data-quick-note=', false);
+    }
+
+    public function test_chart_data_endpoint_and_sla_metrics_respect_role_isolation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unitA = Unit::factory()->terisi()->create();
+        $unitB = Unit::factory()->terisi()->create();
+        $penghuniA = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitA->id]);
+        $penghuniB = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unitB->id]);
+
+        // Tiket terlambat (> 3 hari belum selesai) milik Penghuni A
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuniA->id,
+            'unit_id' => $unitA->id,
+            'status' => 'pending',
+            'created_at' => now()->subDays(5),
+            'updated_at' => now()->subDays(5),
+        ]);
+
+        // Tiket selesai milik Penghuni B
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuniB->id,
+            'unit_id' => $unitB->id,
+            'status' => 'selesai',
+            'created_at' => now()->subDays(1),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('50% (1/2)')
+            ->assertSee('1 Tiket Terlambat');
+
+        $this->actingAs($penghuniB)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('100% (1/1)')
+            ->assertSee('SLA Aman');
+
+        $adminChart = $this->actingAs($admin)
+            ->getJson(route('penanganan.chart-data', ['days' => 7]))
+            ->assertOk()
+            ->assertJsonStructure(['days', 'labels', 'masuk', 'selesai'])
+            ->assertJsonPath('days', 7)
+            ->assertJsonCount(7, 'labels');
+
+        $this->assertSame(2, array_sum($adminChart->json('masuk')));
+        $this->assertSame(1, array_sum($adminChart->json('selesai')));
+
+        $penghuniBChart = $this->actingAs($penghuniB)
+            ->getJson(route('penanganan.chart-data', ['days' => 7]))
+            ->assertOk();
+
+        $this->assertSame(1, array_sum($penghuniBChart->json('masuk')));
+        $this->assertSame(1, array_sum($penghuniBChart->json('selesai')));
+    }
+
+    public function test_admin_can_export_tiket_tracking_list_pdf_and_penghuni_is_forbidden(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar H-04']);
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Saklar lampu kamar macet',
+            'kategori' => 'listrik',
+            'status' => 'proses',
+        ]);
+
+        $this->actingAs($penghuni)
+            ->get(route('penanganan.tiket.export-list-pdf'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('penanganan.tiket.export-list-pdf', [
+                'status' => 'proses',
+                'kategori' => 'listrik',
+                'unit_id' => $unit->id,
+            ]));
+
+        $response->assertOk();
+        $response->assertDownload('daftar-tiket-tracking.pdf');
+        $this->assertStringContainsString(
+            'application/pdf',
+            (string) $response->headers->get('content-type')
+        );
+    }
+
+    public function test_overdue_badge_and_photo_lightbox_modal_render_properly(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create();
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tiketTerlambat = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Atap bocor lama',
+            'status' => 'pending',
+            'created_at' => now()->subDays(5),
+        ]);
+
+        $tiketSelesai = TiketLaporan::factory()->create([
+            'user_id' => $penghuni->id,
+            'unit_id' => $unit->id,
+            'judul' => 'Kunci pintu sudah beres',
+            'status' => 'selesai',
+            'created_at' => now()->subDays(6),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.dashboard'))
+            ->assertOk()
+            ->assertSee('Terlambat');
+
+        $json = $this->actingAs($admin)
+            ->getJson(route('penanganan.tiket.data'))
+            ->assertOk()
+            ->json('data');
+
+        $rowTerlambat = collect($json)->firstWhere('judul', $tiketTerlambat->judul);
+        $rowSelesai = collect($json)->firstWhere('judul', $tiketSelesai->judul);
+
+        $this->assertStringContainsString('Terlambat', $rowTerlambat['status']);
+        $this->assertStringNotContainsString('Terlambat', $rowSelesai['status']);
+
+        $this->actingAs($admin)
+            ->get(route('penanganan.tiket.show', $tiketTerlambat))
+            ->assertOk()
+            ->assertSee('id="photoLightboxModal"', false);
+    }
 }

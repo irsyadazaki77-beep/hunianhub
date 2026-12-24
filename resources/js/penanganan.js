@@ -84,6 +84,44 @@ function bindFilterEvents(table, filterIds, resetBtnId) {
     }
 }
 
+function bindExportUrlSync(exportBtnId, paramMap, filterIds, resetBtnId) {
+    const syncExportUrl = () => {
+        const exportBtn = document.getElementById(exportBtnId);
+        if (!exportBtn) {
+            return;
+        }
+
+        const baseUrl = exportBtn.dataset.baseUrl || exportBtn.getAttribute('href');
+        const params = new URLSearchParams();
+
+        Object.entries(paramMap).forEach(([paramKey, elementId]) => {
+            const value = document.getElementById(elementId)?.value || '';
+            if (value) {
+                params.set(paramKey, value);
+            }
+        });
+
+        const query = params.toString();
+        exportBtn.href = query ? `${baseUrl}?${query}` : baseUrl;
+    };
+
+    filterIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', syncExportUrl);
+        }
+    });
+
+    const resetBtn = document.getElementById(resetBtnId);
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            setTimeout(syncExportUrl, 0);
+        });
+    }
+
+    syncExportUrl();
+}
+
 function initTabelTiket() {
     const tableEl = document.getElementById('tabelTiket');
     if (!tableEl) {
@@ -128,6 +166,28 @@ function initTabelTiket() {
     });
 
     bindFilterEvents(table, filterIds, 'btnResetFilter');
+    bindExportUrlSync('btnExportTiketExcel', {
+        status: 'filterStatus',
+        kategori: 'filterKategori',
+        unit_id: 'filterUnit',
+        tanggal_mulai: 'filterMulai',
+        tanggal_selesai: 'filterSelesai',
+    }, filterIds, 'btnResetFilter');
+    bindExportUrlSync('btnExportTiketPdf', {
+        status: 'filterStatus',
+        kategori: 'filterKategori',
+        unit_id: 'filterUnit',
+        tanggal_mulai: 'filterMulai',
+        tanggal_selesai: 'filterSelesai',
+    }, filterIds, 'btnResetFilter');
+
+    // Sesuaikan lebar kolom DataTables saat tab "Semua Tiket" dibuka
+    const semuaTiketTabBtn = document.getElementById('btn-tab-semua-tiket');
+    if (semuaTiketTabBtn) {
+        semuaTiketTabBtn.addEventListener('shown.bs.tab', () => {
+            table.columns.adjust();
+        });
+    }
 }
 
 function initTabelRiwayat() {
@@ -172,57 +232,163 @@ function initTabelRiwayat() {
         },
     });
 
-    const syncExportUrl = () => {
-        const exportBtn = document.getElementById('btnExportExcel');
-        if (!exportBtn) {
+    bindFilterEvents(table, filterIds, 'btnResetFilter');
+    bindExportUrlSync('btnExportExcel', {
+        status_update: 'filterStatus',
+        unit_id: 'filterUnit',
+        tanggal_mulai: 'filterMulai',
+        tanggal_selesai: 'filterSelesai',
+    }, filterIds, 'btnResetFilter');
+    bindExportUrlSync('btnExportPdf', {
+        status_update: 'filterStatus',
+        unit_id: 'filterUnit',
+        tanggal_mulai: 'filterMulai',
+        tanggal_selesai: 'filterSelesai',
+    }, filterIds, 'btnResetFilter');
+}
+
+function bindKpiQuickFilter() {
+    const kpiCards = document.querySelectorAll('[data-kpi-filter]');
+    const statusSelect = document.getElementById('filterStatus');
+    const targetSection = document.getElementById('sectionDaftarTiket');
+    const semuaTiketTabBtn = document.getElementById('btn-tab-semua-tiket');
+
+    if (!kpiCards.length || !statusSelect) {
+        return;
+    }
+
+    const syncActiveCard = () => {
+        const current = statusSelect.value || '';
+        kpiCards.forEach((card) => {
+            card.classList.toggle('is-active', (card.dataset.kpiFilter || '') === current);
+        });
+    };
+
+    kpiCards.forEach((card) => {
+        const applyFilter = () => {
+            if (semuaTiketTabBtn && window.bootstrap?.Tab) {
+                window.bootstrap.Tab.getOrCreateInstance(semuaTiketTabBtn).show();
+            }
+            statusSelect.value = card.dataset.kpiFilter || '';
+            statusSelect.dispatchEvent(new Event('change'));
+            syncActiveCard();
+            if (targetSection) {
+                setTimeout(() => {
+                    targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 150);
+            }
+        };
+
+        card.addEventListener('click', applyFilter);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                applyFilter();
+            }
+        });
+    });
+
+    statusSelect.addEventListener('change', syncActiveCard);
+    document.getElementById('btnResetFilter')?.addEventListener('click', () => {
+        setTimeout(syncActiveCard, 0);
+    });
+}
+
+function bindQuickNotes() {
+    document.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-quick-note]');
+        if (!chip) {
             return;
         }
 
-        const baseUrl = exportBtn.dataset.baseUrl || exportBtn.getAttribute('href');
-        const params = new URLSearchParams();
-        const statusUpdate = document.getElementById('filterStatus')?.value || '';
-        const unitId = document.getElementById('filterUnit')?.value || '';
-        const tanggalMulai = document.getElementById('filterMulai')?.value || '';
-        const tanggalSelesai = document.getElementById('filterSelesai')?.value || '';
-
-        if (statusUpdate) {
-            params.set('status_update', statusUpdate);
-        }
-        if (unitId) {
-            params.set('unit_id', unitId);
-        }
-        if (tanggalMulai) {
-            params.set('tanggal_mulai', tanggalMulai);
-        }
-        if (tanggalSelesai) {
-            params.set('tanggal_selesai', tanggalSelesai);
+        const textarea = document.getElementById('catatan');
+        if (textarea) {
+            textarea.value = chip.dataset.quickNote || '';
+            textarea.focus();
         }
 
-        const query = params.toString();
-        exportBtn.href = query ? `${baseUrl}?${query}` : baseUrl;
-    };
-
-    filterIds.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-            el.addEventListener('change', syncExportUrl);
+        const statusSelect = document.getElementById('status');
+        if (statusSelect && chip.dataset.quickStatus) {
+            statusSelect.value = chip.dataset.quickStatus;
         }
     });
+}
 
-    const resetBtn = document.getElementById('btnResetFilter');
-    if (resetBtn) {
-        resetBtn.addEventListener('click', () => {
-            setTimeout(syncExportUrl, 0);
-        });
+function bindDashboardTabHash() {
+    const tabList = document.getElementById('penangananDashboardTabs');
+    if (!tabList) {
+        return;
     }
 
-    bindFilterEvents(table, filterIds, 'btnResetFilter');
-    syncExportUrl();
+    const tabMap = {
+        '#ringkasan': 'btn-tab-ringkasan',
+        '#terbaru': 'btn-tab-terbaru',
+        '#semua-tiket': 'btn-tab-semua-tiket',
+    };
+
+    const reverseMap = Object.fromEntries(
+        Object.entries(tabMap).map(([hash, id]) => [id, hash])
+    );
+
+    const activateFromHash = () => {
+        const targetId = tabMap[window.location.hash];
+        if (!targetId) {
+            return;
+        }
+        const btn = document.getElementById(targetId);
+        if (btn && window.bootstrap?.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+    };
+
+    tabList.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
+        btn.addEventListener('shown.bs.tab', () => {
+            const hash = reverseMap[btn.id];
+            if (hash && window.location.hash !== hash) {
+                window.history.replaceState(null, '', hash);
+            }
+        });
+    });
+
+    activateFromHash();
+}
+
+function bindPhotoLightbox() {
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-lightbox-src]');
+        if (!trigger) {
+            return;
+        }
+
+        const modalEl = document.getElementById('photoLightboxModal');
+        const imgEl = document.getElementById('photoLightboxImg');
+        const titleEl = document.getElementById('photoLightboxTitle');
+        const linkEl = document.getElementById('photoLightboxOpenLink');
+
+        if (!modalEl || !imgEl || !window.bootstrap?.Modal) {
+            return;
+        }
+
+        const src = trigger.dataset.lightboxSrc || '';
+        imgEl.src = src;
+        if (titleEl) {
+            titleEl.textContent = trigger.dataset.lightboxTitle || 'Preview Foto';
+        }
+        if (linkEl) {
+            linkEl.href = src;
+        }
+
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     showFlashMessage();
     bindConfirmForms();
+    bindQuickNotes();
+    bindPhotoLightbox();
     initTabelTiket();
     initTabelRiwayat();
+    bindKpiQuickFilter();
+    bindDashboardTabHash();
 });

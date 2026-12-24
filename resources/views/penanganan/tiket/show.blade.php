@@ -85,16 +85,21 @@
     ];
 @endphp
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <a href="{{ route('penanganan.dashboard') }}" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-arrow-left me-1"></i> Kembali ke Dashboard
     </a>
 
-    @if (auth()->user()->role === 'admin')
-        <a href="{{ route('penanganan.riwayat.create', ['tiket_id' => $tiket->id]) }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-plus-circle me-1"></i> Tambah Riwayat via Form CRUD
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('penanganan.tiket.export-pdf', $tiket) }}" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
         </a>
-    @endif
+        @if (auth()->user()->role === 'admin')
+            <a href="{{ route('penanganan.riwayat.create', ['tiket_id' => $tiket->id]) }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Tambah Riwayat via Form CRUD
+            </a>
+        @endif
+    </div>
 </div>
 
 {{-- Progress Penanganan Stepper --}}
@@ -140,11 +145,11 @@
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0">Detail Tiket #{{ $tiket->id }}</h5>
                 @if ($tiket->status === 'pending')
-                    <span class="badge bg-warning text-dark">Pending</span>
+                    <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
                 @elseif ($tiket->status === 'proses')
-                    <span class="badge bg-info text-dark">Diproses</span>
+                    <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
                 @else
-                    <span class="badge bg-success">Selesai</span>
+                    <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                 @endif
             </div>
             <div class="card-body">
@@ -173,11 +178,16 @@
                 @if ($tiket->foto_bukti)
                     <hr>
                     <div class="small fw-semibold mb-2">Foto Bukti Laporan:</div>
-                    <img src="{{ route('tickets.photo', $tiket) }}" alt="Foto bukti" class="img-fluid rounded border mb-2">
+                    <img src="{{ route('tickets.photo', $tiket) }}" alt="Foto bukti"
+                         class="img-fluid rounded border mb-2" style="cursor: zoom-in;"
+                         data-lightbox-src="{{ route('tickets.photo', $tiket) }}"
+                         data-lightbox-title="Foto Bukti Laporan — {{ $tiket->judul }}">
                     <div>
-                        <a href="{{ route('tickets.photo', $tiket) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-lightbox-src="{{ route('tickets.photo', $tiket) }}"
+                                data-lightbox-title="Foto Bukti Laporan — {{ $tiket->judul }}">
                             <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
-                        </a>
+                        </button>
                     </div>
                 @endif
             </div>
@@ -215,6 +225,28 @@
 
                         <div class="mb-3">
                             <label for="catatan" class="form-label fw-semibold">Catatan Penanganan</label>
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Laporan diterima, teknisi sedang dijadwalkan untuk pengecekan lokasi."
+                                        data-quick-status="proses">
+                                    + Teknisi dijadwalkan
+                                </button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Sedang dalam pengecekan dan menunggu ketersediaan sparepart."
+                                        data-quick-status="proses">
+                                    + Menunggu sparepart
+                                </button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Perbaikan telah selesai dilakukan dan fasilitas sudah diuji coba normal."
+                                        data-quick-status="selesai">
+                                    + Selesai &amp; diuji
+                                </button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 small"
+                                        data-quick-note="Laporan sedang menunggu antrean penanganan dari pengelola."
+                                        data-quick-status="pending">
+                                    + Antrean pending
+                                </button>
+                            </div>
                             <textarea name="catatan" id="catatan" rows="3" class="form-control" placeholder="Tuliskan tindakan yang dilakukan atau perkembangan penanganan..." required>{{ old('catatan') }}</textarea>
                         </div>
 
@@ -242,15 +274,15 @@
             </div>
             <div class="card-body">
                 @forelse ($tiket->riwayatPenanganans as $riwayat)
-                    <div class="border-start border-3 ps-3 pb-3 mb-3 {{ $riwayat->status_update === 'selesai' ? 'border-success' : ($riwayat->status_update === 'proses' ? 'border-info' : 'border-warning') }}">
+                    <div class="ps-3 pb-3 mb-3 {{ $riwayat->status_update === 'selesai' ? 'timeline-item-success' : ($riwayat->status_update === 'proses' ? 'timeline-item-info' : 'timeline-item-warning') }}">
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <div>
                                 @if ($riwayat->status_update === 'pending')
-                                    <span class="badge bg-warning text-dark">Pending</span>
+                                    <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
                                 @elseif ($riwayat->status_update === 'proses')
-                                    <span class="badge bg-info text-dark">Diproses</span>
+                                    <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
                                 @else
-                                    <span class="badge bg-success">Selesai</span>
+                                    <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                                 @endif
                                 <span class="small text-muted ms-2">oleh <strong>{{ $riwayat->admin?->name ?? 'Admin' }}</strong></span>
                             </div>
@@ -261,10 +293,15 @@
 
                         @if ($riwayat->foto_hasil)
                             <div class="mb-2">
-                                <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil penanganan" class="img-thumbnail d-block mb-2" style="max-height: 220px;">
-                                <a href="{{ asset('storage/' . $riwayat->foto_hasil) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil penanganan"
+                                     class="img-thumbnail d-block mb-2" style="max-height: 220px; cursor: zoom-in;"
+                                     data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                                     data-lightbox-title="Foto Hasil Penanganan — {{ $riwayat->admin?->name ?? 'Admin' }}">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                                        data-lightbox-title="Foto Hasil Penanganan — {{ $riwayat->admin?->name ?? 'Admin' }}">
                                     <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
-                                </a>
+                                </button>
                             </div>
                         @endif
 
@@ -293,4 +330,6 @@
         </div>
     </div>
 </div>
+
+@include('penanganan.partials.photo_lightbox')
 @endsection

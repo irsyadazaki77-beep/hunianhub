@@ -10,9 +10,11 @@ use App\Models\RiwayatPenanganan;
 use App\Models\TiketLaporan;
 use App\Models\Unit;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -131,6 +133,34 @@ class RiwayatPenangananController extends Controller
             new RiwayatPenangananExport($filters),
             'riwayat-penanganan.xlsx'
         );
+    }
+
+    public function exportPdf(Request $request): Response
+    {
+        $this->ensureAdmin($request);
+
+        $filters = $request->only(['status_update', 'unit_id', 'tanggal_mulai', 'tanggal_selesai']);
+        $statusUpdate = $filters['status_update'] ?? null;
+        $unitId = $filters['unit_id'] ?? null;
+        $tanggalMulai = $filters['tanggal_mulai'] ?? null;
+        $tanggalSelesai = $filters['tanggal_selesai'] ?? null;
+
+        $riwayats = RiwayatPenanganan::query()
+            ->with(['tiketLaporan.unit', 'admin'])
+            ->when(filled($statusUpdate), fn ($q) => $q->where('status_update', $statusUpdate))
+            ->when(filled($unitId), function ($q) use ($unitId) {
+                $q->whereHas('tiketLaporan', fn ($t) => $t->where('unit_id', (int) $unitId));
+            })
+            ->when(filled($tanggalMulai), fn ($q) => $q->whereDate('created_at', '>=', $tanggalMulai))
+            ->when(filled($tanggalSelesai), fn ($q) => $q->whereDate('created_at', '<=', $tanggalSelesai))
+            ->latest('id')
+            ->get();
+
+        $unitNama = filled($unitId) ? Unit::query()->whereKey((int) $unitId)->value('nama_unit') : null;
+
+        return Pdf::loadView('penanganan.riwayat.export_pdf', compact('riwayats', 'filters', 'unitNama'))
+            ->setPaper('a4', 'landscape')
+            ->download('riwayat-penanganan.pdf');
     }
 
     public function create(Request $request): View

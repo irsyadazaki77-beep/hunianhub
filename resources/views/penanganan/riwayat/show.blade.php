@@ -19,11 +19,11 @@
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h5 class="fw-bold mb-0">Detail Riwayat Penanganan #{{ $riwayat->id }}</h5>
         @if ($riwayat->status_update === 'pending')
-            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
         @elseif ($riwayat->status_update === 'proses')
-            <span class="badge bg-info text-dark">Diproses</span>
+            <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
         @else
-            <span class="badge bg-success">Selesai</span>
+            <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
         @endif
     </div>
     <div class="card-body">
@@ -50,23 +50,33 @@
         @if ($riwayat->foto_hasil)
             <hr>
             <div class="small fw-semibold mb-2">Foto Hasil Penanganan:</div>
-            <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil" class="img-fluid rounded border" style="max-height: 360px;">
+            <img src="{{ asset('storage/' . $riwayat->foto_hasil) }}" alt="Foto hasil"
+                 class="img-fluid rounded border d-block mb-2" style="max-height: 360px; cursor: zoom-in;"
+                 data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                 data-lightbox-title="Foto Hasil Penanganan #{{ $riwayat->id }}">
+            <button type="button" class="btn btn-sm btn-outline-primary"
+                    data-lightbox-src="{{ asset('storage/' . $riwayat->foto_hasil) }}"
+                    data-lightbox-title="Foto Hasil Penanganan #{{ $riwayat->id }}">
+                <i class="bi bi-zoom-in me-1"></i> Lihat Ukuran Penuh
+            </button>
         @endif
     </div>
 
     @if (auth()->user()->role === 'admin')
         <div class="card-footer bg-white d-flex justify-content-end gap-2">
-            <a href="{{ route('penanganan.riwayat.edit', $riwayat) }}" class="btn btn-warning btn-sm">
+            <a href="{{ route('penanganan.riwayat.edit', $riwayat) }}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-pencil me-1"></i> Edit
             </a>
             <form action="{{ route('penanganan.riwayat.destroy', $riwayat) }}" method="POST" class="form-confirm" data-title="Hapus Riwayat?" data-text="Catatan riwayat ini akan dihapus permanen." data-confirm-text="Ya, Hapus">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn btn-danger btn-sm">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
                     <i class="bi bi-trash me-1"></i> Hapus
                 </button>
             </form>
         </div>
     @endif
 </div>
+
+@include('penanganan.partials.photo_lightbox')
 @endsection
