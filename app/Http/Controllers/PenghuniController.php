@@ -189,6 +189,24 @@ class PenghuniController extends Controller
         return $pdf->download('rekap-penduduk-nonpermanen-rtrw.pdf');
     }
 
+    public function cetakSuratLapor(User $user): Response|RedirectResponse
+    {
+        abort_if($user->role !== 'penghuni', 404);
+
+        if ($user->status_lapor_rt !== 'tercatat_rt') {
+            return back()->with('error', "Surat bukti lapor diri hanya dapat dicetak untuk penghuni yang sudah tercatat di RT/RW.");
+        }
+
+        $user->load('unit');
+
+        $pdf = Pdf::loadView('admin.penghuni.surat_lapor_pdf', compact('user'))
+            ->setPaper('a4', 'portrait');
+
+        $slug = \Illuminate\Support\Str::slug($user->name) ?: 'penghuni-'.$user->id;
+
+        return $pdf->download("bukti-lapor-rt-{$slug}.pdf");
+    }
+
     public function exportExcel(Request $request): BinaryFileResponse
     {
         $status = $request->string('status_lapor_rt')->toString();

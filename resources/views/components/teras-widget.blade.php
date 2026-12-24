@@ -87,8 +87,8 @@
 <style>
     .teras-widget {
         position: fixed;
-        right: 20px;
-        bottom: 20px;
+        right: 18px;
+        bottom: 16px;
         z-index: 1050;
         display: flex;
         flex-direction: column;
@@ -98,6 +98,7 @@
     .teras-fab {
         background-color: #2f5e4e;
         border-color: #2f5e4e;
+        font-size: 0.85rem;
     }
     .teras-fab:hover {
         background-color: #23473b;
