@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Penanganan;
 
+use App\Exports\RiwayatPenangananExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRiwayatPenangananRequest;
 use App\Http\Requests\UpdateRiwayatPenangananRequest;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class RiwayatPenangananController extends Controller
@@ -116,6 +119,18 @@ class RiwayatPenangananController extends Controller
             })
             ->rawColumns(['tiket_judul', 'status_update', 'aksi'])
             ->toJson();
+    }
+
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        $this->ensureAdmin($request);
+
+        $filters = $request->only(['status_update', 'unit_id', 'tanggal_mulai', 'tanggal_selesai']);
+
+        return Excel::download(
+            new RiwayatPenangananExport($filters),
+            'riwayat-penanganan.xlsx'
+        );
     }
 
     public function create(Request $request): View

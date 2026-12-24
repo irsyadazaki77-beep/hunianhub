@@ -14,6 +14,12 @@
 
     @if (auth()->user()->role === 'admin')
         <div class="d-flex flex-wrap gap-2">
+            <a id="btnExportExcel"
+               href="{{ route('penanganan.riwayat.export-excel') }}"
+               data-base-url="{{ route('penanganan.riwayat.export-excel') }}"
+               class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+            </a>
             <a href="{{ route('penanganan.riwayat.create') }}" class="btn btn-primary">
                 <i class="bi bi-plus-circle me-1"></i> Tambah Riwayat
             </a>

@@ -11,6 +11,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('penanganan.tiket.status');
 
         Route::prefix('penanganan')->name('penanganan.')->group(function () {
+            Route::get('/riwayat/export-excel', [RiwayatPenangananController::class, 'exportExcel'])->name('riwayat.export-excel');
             Route::get('/riwayat/create', [RiwayatPenangananController::class, 'create'])->name('riwayat.create');
             Route::post('/riwayat', [RiwayatPenangananController::class, 'store'])->name('riwayat.store');
             Route::get('/riwayat/{riwayat}/edit', [RiwayatPenangananController::class, 'edit'])->name('riwayat.edit');
