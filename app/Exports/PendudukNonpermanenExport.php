@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromView;
@@ -16,7 +17,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class PendudukNonpermanenExport implements FromView, ShouldAutoSize, WithStyles
 {
     /**
-     * @param  Collection<int, \App\Models\User>  $penghunis
+     * @param  Collection<int, User>  $penghunis
      */
     public function __construct(
         private readonly Collection $penghunis
