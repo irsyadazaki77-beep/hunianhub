@@ -243,3 +243,15 @@ div.dt-search {
         outline-color: #2f5e4e;
     }
 }
+
+.accent-border-warning { border-left: 4px solid #c2410c !important; }
+.accent-border-info { border-left: 4px solid #475569 !important; }
+.accent-border-success { border-left: 4px solid #2f5e4e !important; }
+
+.timeline-item-warning { border-left: 3px solid #c2410c !important; }
+.timeline-item-info { border-left: 3px solid #475569 !important; }
+.timeline-item-success { border-left: 3px solid #2f5e4e !important; }
+
+.text-status-warning { color: #c2410c !important; }
+.text-status-info { color: #475569 !important; }
+.text-status-success { color: #2f5e4e !important; }

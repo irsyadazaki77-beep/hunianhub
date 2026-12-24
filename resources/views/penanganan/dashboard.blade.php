@@ -32,30 +32,30 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning kpi-filter-card" data-kpi-filter="pending" role="button" tabindex="0" title="Klik untuk memfilter tiket Pending">
+        <div class="card border-0 shadow-sm h-100 accent-border-warning kpi-filter-card" data-kpi-filter="pending" role="button" tabindex="0" title="Klik untuk memfilter tiket Pending">
             <div class="card-body">
                 <div class="text-muted small">Pending</div>
-                <div class="fs-3 fw-bold text-warning">{{ $stats['pending'] }}</div>
+                <div class="fs-3 fw-bold text-status-warning">{{ $stats['pending'] }}</div>
                 <div class="small text-muted">Menunggu proses</div>
             </div>
         </div>
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-info kpi-filter-card" data-kpi-filter="proses" role="button" tabindex="0" title="Klik untuk memfilter tiket Diproses">
+        <div class="card border-0 shadow-sm h-100 accent-border-info kpi-filter-card" data-kpi-filter="proses" role="button" tabindex="0" title="Klik untuk memfilter tiket Diproses">
             <div class="card-body">
                 <div class="text-muted small">Diproses</div>
-                <div class="fs-3 fw-bold text-info">{{ $stats['proses'] }}</div>
+                <div class="fs-3 fw-bold text-status-info">{{ $stats['proses'] }}</div>
                 <div class="small text-muted">Sedang ditangani</div>
             </div>
         </div>
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 border-start border-4 border-success kpi-filter-card" data-kpi-filter="selesai" role="button" tabindex="0" title="Klik untuk memfilter tiket Selesai">
+        <div class="card border-0 shadow-sm h-100 accent-border-success kpi-filter-card" data-kpi-filter="selesai" role="button" tabindex="0" title="Klik untuk memfilter tiket Selesai">
             <div class="card-body">
                 <div class="text-muted small">Selesai</div>
-                <div class="fs-3 fw-bold text-success">{{ $stats['selesai'] }}</div>
+                <div class="fs-3 fw-bold text-status-success">{{ $stats['selesai'] }}</div>
                 <div class="small text-muted">Tuntas ditangani</div>
             </div>
         </div>
@@ -135,19 +135,19 @@
                     <ul class="list-group list-group-flush">
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-door-closed text-success me-1"></i> Unit Terisi</span>
-                            <span class="badge bg-success rounded-pill">{{ $ringkasanHunian['unit_terisi'] }}</span>
+                            <span class="status-pill status-pill-success">{{ $ringkasanHunian['unit_terisi'] }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-door-open text-secondary me-1"></i> Unit Kosong</span>
-                            <span class="badge bg-secondary rounded-pill">{{ $ringkasanHunian['unit_kosong'] }}</span>
+                            <span class="status-pill status-pill-info">{{ $ringkasanHunian['unit_kosong'] }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                            <span class="small text-muted"><i class="bi bi-hourglass-split text-warning me-1"></i> Tagihan Verifikasi</span>
-                            <span class="badge bg-warning text-dark rounded-pill">{{ $ringkasanHunian['tagihan_menunggu'] }}</span>
+                            <span class="small text-muted"><i class="bi bi-hourglass-split text-status-warning me-1"></i> Tagihan Verifikasi</span>
+                            <span class="status-pill status-pill-warning">{{ $ringkasanHunian['tagihan_menunggu'] }}</span>
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-exclamation-circle text-danger me-1"></i> Tagihan Belum Bayar</span>
-                            <span class="badge bg-danger rounded-pill">{{ $ringkasanHunian['tagihan_belum'] }}</span>
+                            <span class="status-pill status-pill-danger">{{ $ringkasanHunian['tagihan_belum'] }}</span>
                         </li>
                     </ul>
                 @else
@@ -162,7 +162,7 @@
                         </li>
                         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
                             <span class="small text-muted"><i class="bi bi-receipt text-danger me-1"></i> Tagihan Belum Lunas</span>
-                            <span class="badge {{ $ringkasanHunian['tagihan_belum'] > 0 ? 'bg-danger' : 'bg-success' }} rounded-pill">
+                            <span class="status-pill {{ $ringkasanHunian['tagihan_belum'] > 0 ? 'status-pill-danger' : 'status-pill-success' }}">
                                 {{ $ringkasanHunian['tagihan_belum'] }}
                             </span>
                         </li>

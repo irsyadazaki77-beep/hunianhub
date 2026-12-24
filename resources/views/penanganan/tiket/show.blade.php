@@ -145,11 +145,11 @@
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0">Detail Tiket #{{ $tiket->id }}</h5>
                 @if ($tiket->status === 'pending')
-                    <span class="badge bg-warning text-dark">Pending</span>
+                    <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
                 @elseif ($tiket->status === 'proses')
-                    <span class="badge bg-info text-dark">Diproses</span>
+                    <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
                 @else
-                    <span class="badge bg-success">Selesai</span>
+                    <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                 @endif
             </div>
             <div class="card-body">
@@ -269,15 +269,15 @@
             </div>
             <div class="card-body">
                 @forelse ($tiket->riwayatPenanganans as $riwayat)
-                    <div class="border-start border-3 ps-3 pb-3 mb-3 {{ $riwayat->status_update === 'selesai' ? 'border-success' : ($riwayat->status_update === 'proses' ? 'border-info' : 'border-warning') }}">
+                    <div class="ps-3 pb-3 mb-3 {{ $riwayat->status_update === 'selesai' ? 'timeline-item-success' : ($riwayat->status_update === 'proses' ? 'timeline-item-info' : 'timeline-item-warning') }}">
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <div>
                                 @if ($riwayat->status_update === 'pending')
-                                    <span class="badge bg-warning text-dark">Pending</span>
+                                    <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
                                 @elseif ($riwayat->status_update === 'proses')
-                                    <span class="badge bg-info text-dark">Diproses</span>
+                                    <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
                                 @else
-                                    <span class="badge bg-success">Selesai</span>
+                                    <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
                                 @endif
                                 <span class="small text-muted ms-2">oleh <strong>{{ $riwayat->admin?->name ?? 'Admin' }}</strong></span>
                             </div>

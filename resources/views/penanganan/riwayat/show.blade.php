@@ -19,11 +19,11 @@
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h5 class="fw-bold mb-0">Detail Riwayat Penanganan #{{ $riwayat->id }}</h5>
         @if ($riwayat->status_update === 'pending')
-            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="status-pill status-pill-warning"><span class="dot"></span>Pending</span>
         @elseif ($riwayat->status_update === 'proses')
-            <span class="badge bg-info text-dark">Diproses</span>
+            <span class="status-pill status-pill-info"><span class="dot"></span>Diproses</span>
         @else
-            <span class="badge bg-success">Selesai</span>
+            <span class="status-pill status-pill-success"><span class="dot"></span>Selesai</span>
         @endif
     </div>
     <div class="card-body">

@@ -13,7 +13,7 @@
     <div class="col-lg-7">
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square text-warning me-2"></i>Edit Riwayat Penanganan #{{ $riwayat->id }}</h5>
+                <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Riwayat Penanganan #{{ $riwayat->id }}</h5>
             </div>
             <div class="card-body">
                 @if ($errors->any())
@@ -73,7 +73,7 @@
 
                     <div class="d-flex justify-content-end gap-2">
                         <a href="{{ route('penanganan.riwayat.show', $riwayat) }}" class="btn btn-outline-secondary">Batal</a>
-                        <button type="submit" class="btn btn-warning text-dark fw-semibold">
+                        <button type="submit" class="btn btn-primary fw-semibold">
                             <i class="bi bi-save me-1"></i> Perbarui Riwayat
                         </button>
                     </div>
