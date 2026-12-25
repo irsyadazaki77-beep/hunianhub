@@ -8,7 +8,7 @@
             <h4 class="fw-bold mb-1">Detail Tagihan #{{ str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT) }}</h4>
             <p class="text-muted small mb-0">{{ $tagihan->unit->nama_unit }} • Periode {{ $tagihan->periode }}</p>
         </div>
-            <div class="d-flex gap-2">
+        <div class="d-flex gap-2">
             @if ($tagihan->status === 'lunas')
                 <a href="{{ route('tagihan.kuitansi-pdf', $tagihan) }}" class="btn btn-primary btn-sm fw-semibold">
                     <i class="bi bi-file-earmark-pdf me-1"></i> Cetak Kuitansi PDF
@@ -113,7 +113,7 @@
         {{-- Kolom Kanan: Panel Aksi --}}
         <div class="col-lg-5">
             {{-- Panel Upload Bukti untuk Penghuni Pemilik --}}
-            @if (! $isAdmin && $tagihan->user_id === auth()->id() && $tagihan->status !== 'lunas')
+            @if (! $isAdmin && (int) $tagihan->user_id === (int) auth()->id() && $tagihan->status !== 'lunas')
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-white fw-bold py-3">
                         <i class="bi bi-cloud-upload text-primary me-1"></i> Upload Bukti Transfer
@@ -138,6 +138,16 @@
                                 @error('bukti_bayar')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                            </div>
+
+                            <div id="preview-bukti-wrapper" class="d-none mb-3 p-2 border rounded bg-light text-center">
+                                <div class="small text-muted mb-2">Pratinjau file terpilih:</div>
+                                <img id="preview-bukti-img" src="" alt="Preview Bukti Transfer"
+                                     class="img-fluid rounded d-none mx-auto" style="max-height: 220px;">
+                                <div id="preview-bukti-pdf" class="d-none py-2 text-danger small fw-semibold">
+                                    <i class="bi bi-file-earmark-pdf fs-4 d-block mb-1"></i>
+                                    <span id="preview-bukti-filename"></span>
+                                </div>
                             </div>
 
                             <button type="submit" class="btn btn-primary w-100">
@@ -219,3 +229,47 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.getElementById('bukti_bayar')?.addEventListener('change', function (e) {
+        const file = e.target.files?.[0];
+        const wrapper = document.getElementById('preview-bukti-wrapper');
+        const img = document.getElementById('preview-bukti-img');
+        const pdfBox = document.getElementById('preview-bukti-pdf');
+        const filenameEl = document.getElementById('preview-bukti-filename');
+
+        if (!file) {
+            wrapper.classList.add('d-none');
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Ukuran File Terlalu Besar',
+                text: 'Ukuran file maksimal 2 MB. Silakan pilih file yang lebih kecil.'
+            });
+            e.target.value = '';
+            wrapper.classList.add('d-none');
+            return;
+        }
+
+        wrapper.classList.remove('d-none');
+
+        if (file.type === 'application/pdf') {
+            img.classList.add('d-none');
+            pdfBox.classList.remove('d-none');
+            filenameEl.textContent = file.name;
+        } else if (file.type.startsWith('image/')) {
+            pdfBox.classList.add('d-none');
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                img.src = evt.target.result;
+                img.classList.remove('d-none');
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+</script>
+@endpush
