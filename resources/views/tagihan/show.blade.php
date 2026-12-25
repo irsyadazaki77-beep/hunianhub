@@ -8,10 +8,12 @@
             <h4 class="fw-bold mb-1">Detail Tagihan #{{ str_pad((string) $tagihan->id, 4, '0', STR_PAD_LEFT) }}</h4>
             <p class="text-muted small mb-0">{{ $tagihan->unit->nama_unit }} • Periode {{ $tagihan->periode }}</p>
         </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('tagihan.pdf', $tagihan) }}" class="btn btn-primary btn-sm fw-semibold">
-                <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
-            </a>
+            <div class="d-flex gap-2">
+            @if ($tagihan->status === 'lunas')
+                <a href="{{ route('tagihan.kuitansi-pdf', $tagihan) }}" class="btn btn-primary btn-sm fw-semibold">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Cetak Kuitansi PDF
+                </a>
+            @endif
             <a href="{{ route('tagihan.index') }}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar
             </a>
