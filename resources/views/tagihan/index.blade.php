@@ -16,10 +16,29 @@
 
         @if ($isAdmin)
             <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('tagihan.laporan-pdf', request()->only(['periode', 'status'])) }}"
-                   class="btn btn-outline-danger">
-                    <i class="bi bi-file-earmark-pdf me-1"></i> Laporan PDF
-                </a>
+                <div class="btn-group">
+                    <a href="{{ route('tagihan.laporan-pdf', request()->only(['periode', 'status'])) }}"
+                       class="btn btn-outline-danger">
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Laporan PDF
+                    </a>
+                    <button type="button" class="btn btn-outline-danger dropdown-toggle dropdown-toggle-split"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">Opsi Laporan PDF</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="{{ route('tagihan.laporan-pdf', request()->only(['periode', 'status'])) }}">
+                                <i class="bi bi-download me-2"></i> Download Laporan PDF
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" target="_blank"
+                               href="{{ route('tagihan.laporan-pdf', array_merge(request()->only(['periode', 'status']), ['preview' => 1])) }}">
+                                <i class="bi bi-eye me-2"></i> Preview di Browser
+                            </a>
+                        </li>
+                    </ul>
+                </div>
                 <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalGenerate">
                     <i class="bi bi-calendar-plus me-1"></i> Generate Bulanan
                 </button>
@@ -74,11 +93,17 @@
         </div>
     </div>
 
-    {{-- Filter --}}
+    {{-- Filter & Pencarian --}}
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route('tagihan.index') }}" class="row g-2 align-items-end">
                 <div class="col-md-4">
+                    <label for="search" class="form-label small fw-semibold">Cari Unit / Penghuni</label>
+                    <input type="text" name="search" id="search" value="{{ request('search') }}"
+                           class="form-control" placeholder="Ketik nama unit, penghuni, atau periode...">
+                </div>
+
+                <div class="col-md-3">
                     <label for="periode" class="form-label small fw-semibold">Filter Periode</label>
                     <select name="periode" id="periode" class="form-select">
                         <option value="">Semua Periode</option>
@@ -90,7 +115,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-2">
                     <label for="status" class="form-label small fw-semibold">Filter Status</label>
                     <select name="status" id="status" class="form-select">
                         <option value="">Semua Status</option>
@@ -100,7 +125,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-4 d-flex gap-2">
+                <div class="col-md-3 d-flex gap-2">
                     <button type="submit" class="btn btn-primary flex-fill">
                         <i class="bi bi-funnel me-1"></i> Terapkan
                     </button>
@@ -168,9 +193,6 @@
                                 <div class="d-inline-flex gap-1">
                                     <a href="{{ route('tagihan.show', $tagihan) }}" class="btn btn-sm btn-outline-primary" title="Detail">
                                         <i class="bi bi-eye"></i> {{ $isAdmin ? 'Detail' : ($tagihan->status === 'belum_bayar' ? 'Bayar' : 'Detail') }}
-                                    </a>
-                                    <a href="{{ route('tagihan.pdf', $tagihan) }}" class="btn btn-sm btn-outline-secondary" title="Cetak PDF">
-                                        <i class="bi bi-file-earmark-pdf"></i>
                                     </a>
 
                                     @if ($tagihan->status === 'lunas')
