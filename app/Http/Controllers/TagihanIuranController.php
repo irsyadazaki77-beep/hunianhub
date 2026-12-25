@@ -37,7 +37,17 @@ class TagihanIuranController extends Controller
         }
 
         if ($request->filled('status')) {
+            
             $query->where('status', $request->string('status')->toString());
+        }
+        
+        if ($request->filled('search')) {
+            $keyword = trim($request->string('search')->toString());
+            $query->where(function ($q) use ($keyword) {
+                $q->where('periode', 'like', "%{$keyword}%")
+                    ->orWhereHas('unit', fn ($u) => $u->where('nama_unit', 'like', "%{$keyword}%"))
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$keyword}%"));
+            });
         }
 
         // Hitung ringkasan sesuai filter aktif
