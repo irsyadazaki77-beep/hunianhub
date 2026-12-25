@@ -12,7 +12,7 @@
             margin: 0;
         }
         .wrapper {
-            border: 2px solid #0d6efd;
+            border: 2px solid #2f5e4e;
             border-radius: 6px;
             padding: 18px 22px;
         }
@@ -68,7 +68,7 @@
         }
         .amount-box {
             background-color: #eef5ff;
-            border: 1px solid #b6d4fe;
+            border: 1px solid #b9d3c8;
             border-radius: 4px;
             padding: 10px 14px;
             margin-bottom: 16px;
