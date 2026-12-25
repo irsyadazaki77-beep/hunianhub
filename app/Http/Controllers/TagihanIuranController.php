@@ -37,10 +37,10 @@ class TagihanIuranController extends Controller
         }
 
         if ($request->filled('status')) {
-            
+
             $query->where('status', $request->string('status')->toString());
         }
-        
+
         if ($request->filled('search')) {
             $keyword = trim($request->string('search')->toString());
             $query->where(function ($q) use ($keyword) {
@@ -148,6 +148,7 @@ class TagihanIuranController extends Controller
 
             if ($sudahAda) {
                 $dilewati++;
+
                 continue;
             }
 
