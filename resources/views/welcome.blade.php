@@ -53,7 +53,7 @@
                             </div>
                             <div class="col-6">
                                 <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-success tabular-nums">{{ $stats['tercatat_rt'] }}</div>
+                                    <div class="fs-3 fw-bold tabular-nums" style="color: #6ee7b7;">{{ $stats['tercatat_rt'] }}</div>
                                     <div class="small text-white-50">Tercatat RT/RW</div>
                                 </div>
                             </div>
@@ -123,7 +123,7 @@
 
                 <div class="row g-3">
                     @forelse ($availableUnits as $unit)
-                        <div class="col-md-6">
+                        <div class="{{ $availableUnits->count() === 1 ? 'col-12' : 'col-md-6' }}">
                             <div class="card card-subtle bg-white rounded-3 h-100 shadow-sm overflow-hidden">
                                 @if ($unit->foto_path)
                                     <img src="{{ asset('storage/' . $unit->foto_path) }}" alt="{{ $unit->nama_unit }}" class="w-100 object-fit-cover" style="height: 150px;">

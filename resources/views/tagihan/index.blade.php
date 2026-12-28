@@ -85,7 +85,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <div class="text-muted small mb-1">Menunggu Verifikasi</div>
-                    <h5 class="fw-bold mb-0 text-warning">
+                    <h5 class="fw-bold mb-0 text-status-warning">
                         {{ $ringkasan['menunggu_verifikasi'] }} Tagihan
                     </h5>
                 </div>
@@ -97,13 +97,13 @@
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route('tagihan.index') }}" class="row g-2 align-items-end">
-                <div class="col-md-4">
-                    <label for="search" class="form-label small fw-semibold">Cari Unit / Penghuni</label>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <label for="search" class="form-label small fw-semibold">{{ $isAdmin ? 'Cari Unit / Penghuni' : 'Cari Tagihan' }}</label>
                     <input type="text" name="search" id="search" value="{{ request('search') }}"
-                           class="form-control" placeholder="Ketik nama unit, penghuni, atau periode...">
+                           class="form-control" placeholder="{{ $isAdmin ? 'Nama unit, penghuni, periode...' : 'Cari periode tagihan...' }}">
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-6 col-md-3 col-xl-2">
                     <label for="periode" class="form-label small fw-semibold">Filter Periode</label>
                     <select name="periode" id="periode" class="form-select">
                         <option value="">Semua Periode</option>
@@ -115,7 +115,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="col-6 col-md-3 col-xl-3">
                     <label for="status" class="form-label small fw-semibold">Filter Status</label>
                     <select name="status" id="status" class="form-select">
                         <option value="">Semua Status</option>
@@ -125,11 +125,11 @@
                     </select>
                 </div>
 
-                <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary flex-fill">
+                <div class="col-12 col-xl-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill text-nowrap">
                         <i class="bi bi-funnel me-1"></i> Terapkan
                     </button>
-                    <a href="{{ route('tagihan.index') }}" class="btn btn-outline-secondary">
+                    <a href="{{ route('tagihan.index') }}" class="btn btn-outline-secondary text-nowrap">
                         Reset
                     </a>
                 </div>
@@ -159,7 +159,7 @@
                     @forelse ($tagihans as $tagihan)
                         <tr>
                             <td>{{ $tagihans->firstItem() + $loop->index }}</td>
-                            <td>
+                            <td class="text-nowrap">
                                 <div class="fw-semibold">{{ $tagihan->unit->nama_unit }}</div>
                                 <small class="text-muted text-capitalize">{{ $tagihan->unit->tipe }}</small>
                             </td>
@@ -169,8 +169,8 @@
                                     <small class="text-muted">{{ $tagihan->user->no_hp ?? '-' }}</small>
                                 </td>
                             @endif
-                            <td>{{ $tagihan->periode }}</td>
-                            <td class="fw-semibold">Rp {{ number_format($tagihan->nominal, 0, ',', '.') }}</td>
+                            <td class="text-nowrap">{{ $tagihan->periode }}</td>
+                            <td class="fw-semibold tabular-nums text-nowrap">Rp {{ number_format($tagihan->nominal, 0, ',', '.') }}</td>
                             <td>
                                 @if ($tagihan->status === 'lunas')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle">

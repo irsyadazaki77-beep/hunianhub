@@ -30,7 +30,7 @@ div.dt-length select.form-select {
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 16px 12px;
-    padding-right: 2.25rem;
+    padding-right: 2.5rem;
     line-height: 1.5;
     min-height: 38px;
     height: auto;
@@ -252,9 +252,30 @@ div.dt-search {
 .timeline-item-info { border-left: 3px solid #475569 !important; }
 .timeline-item-success { border-left: 3px solid #2f5e4e !important; }
 
-.text-status-warning { color: #c2410c !important; }
-.text-status-info { color: #475569 !important; }
+.text-status-warning { color: #b45309 !important; }
+.text-status-info { color: #334155 !important; }
 .text-status-success { color: #2f5e4e !important; }
+
+// High-contrast outline button overrides for WCAG AA on white surfaces
+.btn-outline-warning {
+    color: #9a3412;
+    border-color: #d97706;
+    &:hover, &:focus {
+        color: #ffffff;
+        background-color: #b45309;
+        border-color: #b45309;
+    }
+}
+
+.btn-outline-info {
+    color: #334155;
+    border-color: #64748b;
+    &:hover, &:focus {
+        color: #ffffff;
+        background-color: #475569;
+        border-color: #475569;
+    }
+}
 
 .penanganan-tabs {
     display: inline-flex;

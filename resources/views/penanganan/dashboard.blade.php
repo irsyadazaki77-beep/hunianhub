@@ -11,12 +11,6 @@
         </h3>
         <p class="text-muted mb-0">Ringkasan status laporan kerusakan dan pemantauan progres penanganan hunian.</p>
     </div>
-
-    @if (auth()->user()->role === 'admin')
-        <a href="{{ route('penanganan.riwayat.create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1"></i> Catat Riwayat Penanganan
-        </a>
-    @endif
 </div>
 
 {{-- Kartu Ringkasan --}}
@@ -279,22 +273,22 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Judul Laporan</th>
+                    <th style="min-width: 180px;">Judul Laporan</th>
                     <th>Unit</th>
                     <th>Pelapor</th>
                     <th>Kategori</th>
                     <th>Status</th>
                     <th>Log</th>
-                    <th>Waktu Lapor</th>
-                    <th class="text-end">Aksi</th>
+                    <th class="text-nowrap">Waktu Lapor</th>
+                    <th class="text-end text-nowrap">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($tiketTerbaru as $item)
                     <tr>
                         <td class="fw-semibold">{{ $item->judul }}</td>
-                        <td class="text-nowrap">{{ $item->unit?->nama_unit ?? '-' }}</td>
-                        <td class="text-nowrap">{{ $item->user?->name ?? '-' }}</td>
+                        <td class="text-nowrap small">{{ $item->unit?->nama_unit ?? '-' }}</td>
+                        <td class="small">{{ $item->user?->name ?? '-' }}</td>
                         <td class="text-nowrap"><span class="badge bg-secondary-subtle text-secondary-emphasis text-uppercase">{{ $item->kategori }}</span></td>
                         <td class="text-nowrap">
                             @if ($item->status === 'pending')
@@ -308,8 +302,8 @@
                                 <span class="status-pill status-pill-danger ms-1"><span class="dot"></span>Terlambat</span>
                             @endif
                         </td>
-                        <td class="text-nowrap"><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }} log</span></td>
-                        <td class="small text-muted text-nowrap">{{ $item->created_at?->format('d M Y H:i') }}</td>
+                        <td class="text-nowrap"><span class="badge bg-light text-dark border">{{ $item->riwayat_penanganans_count }}</span></td>
+                        <td class="small text-muted text-nowrap">{{ $item->created_at?->format('d M Y, H:i') }}</td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('penanganan.tiket.show', $item) }}" class="btn btn-sm btn-outline-primary text-nowrap">
                                 Detail
@@ -334,7 +328,7 @@
 {{-- DataTables Daftar Semua Tiket + Filter --}}
 <div id="sectionDaftarTiket" class="card border-0 shadow-sm">
     <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Daftar Tiket Laporan (DataTables)</h6>
+        <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Daftar Tiket Laporan</h6>
         @if (auth()->user()->role === 'admin')
             <div class="d-flex flex-wrap gap-2">
                 <a id="btnExportTiketPdf"

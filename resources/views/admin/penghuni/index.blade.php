@@ -85,7 +85,7 @@
         <a href="{{ route('admin.penghuni.index', ['status_lapor_rt' => 'menunggu_verifikasi']) }}" class="text-decoration-none text-reset">
             <div class="saas-card p-3 h-100 {{ $status === 'menunggu_verifikasi' ? 'border-info' : '' }}">
                 <div class="text-muted small mb-1">Menunggu Verifikasi</div>
-                <div class="fs-3 fw-bold text-info tabular-nums">{{ $summary['menunggu'] }}</div>
+                <div class="fs-3 fw-bold text-status-info tabular-nums">{{ $summary['menunggu'] }}</div>
             </div>
         </a>
     </div>
@@ -93,7 +93,7 @@
         <a href="{{ route('admin.penghuni.index', ['status_lapor_rt' => 'belum_lapor']) }}" class="text-decoration-none text-reset">
             <div class="saas-card p-3 h-100 {{ $status === 'belum_lapor' ? 'border-warning' : '' }}">
                 <div class="text-muted small mb-1">Belum Lapor Diri</div>
-                <div class="fs-3 fw-bold text-warning tabular-nums">{{ $summary['belum'] }}</div>
+                <div class="fs-3 fw-bold text-status-warning tabular-nums">{{ $summary['belum'] }}</div>
             </div>
         </a>
     </div>

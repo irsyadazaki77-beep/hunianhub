@@ -12,7 +12,7 @@
             margin: 0;
         }
         .header {
-            border-bottom: 2px solid #0d6efd;
+            border-bottom: 2px solid #2f5e4e;
             padding-bottom: 10px;
             margin-bottom: 16px;
         }
@@ -22,7 +22,7 @@
         .brand {
             font-size: 18px;
             font-weight: bold;
-            color: #0d6efd;
+            color: #2f5e4e;
         }
         .subtitle {
             font-size: 9px;
@@ -65,21 +65,21 @@
             font-weight: bold;
             color: #111827;
         }
-        .text-primary { color: #0d6efd; }
-        .text-success { color: #198754; }
-        .text-danger { color: #dc3545; }
+        .text-primary { color: #2f5e4e; }
+        .text-success { color: #23473b; }
+        .text-danger { color: #991b1b; }
         .data-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 18px;
         }
         .data-table th {
-            background-color: #0d6efd;
+            background-color: #2f5e4e;
             color: #ffffff;
             text-align: left;
             padding: 7px 6px;
             font-size: 9.5px;
-            border: 1px solid #0d6efd;
+            border: 1px solid #2f5e4e;
         }
         .data-table td {
             padding: 6px;

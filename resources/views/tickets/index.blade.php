@@ -39,24 +39,28 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light small text-muted text-uppercase">
                 <tr>
-                    <th class="ps-4">Kode</th>
-                    <th>Judul Laporan</th>
+                    <th class="ps-3">Kode</th>
+                    <th style="min-width: 190px;">Judul Laporan</th>
                     <th>Unit</th>
-                    <th>Pelapor</th>
+                    @if (Auth::user()->role === 'admin')
+                        <th>Pelapor</th>
+                    @endif
                     <th>Kategori</th>
                     <th>Status</th>
                     <th>Tanggal</th>
-                    <th class="text-end pe-4">Aksi</th>
+                    <th class="text-end pe-3">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($tickets as $ticket)
                     <tr>
-                        <td class="ps-4 fw-semibold tabular-nums text-nowrap">#{{ str_pad($ticket->id, 4, '0', STR_PAD_LEFT) }}</td>
+                        <td class="ps-3 fw-semibold tabular-nums text-nowrap">#{{ str_pad($ticket->id, 4, '0', STR_PAD_LEFT) }}</td>
                         <td class="fw-medium">{{ $ticket->judul }}</td>
-                        <td class="text-nowrap">{{ $ticket->unit->nama_unit ?? '-' }}</td>
-                        <td class="text-muted small text-nowrap">{{ $ticket->user->name ?? '-' }}</td>
-                        <td><span class="badge bg-light text-dark border text-uppercase">{{ $ticket->kategori }}</span></td>
+                        <td class="text-nowrap small">{{ $ticket->unit->nama_unit ?? '-' }}</td>
+                        @if (Auth::user()->role === 'admin')
+                            <td class="text-muted small">{{ $ticket->user->name ?? '-' }}</td>
+                        @endif
+                        <td class="text-nowrap"><span class="badge bg-light text-dark border text-uppercase">{{ $ticket->kategori }}</span></td>
                         <td class="text-nowrap">
                             @php
                                 $pillClass = match($ticket->status) {
@@ -71,7 +75,7 @@
                             </span>
                         </td>
                         <td class="text-muted small text-nowrap">{{ $ticket->created_at?->format('d M Y') }}</td>
-                        <td class="text-end pe-4 text-nowrap">
+                        <td class="text-end pe-3 text-nowrap">
                             <div class="d-inline-flex gap-1">
                                 <a href="{{ route('tickets.show', $ticket) }}" class="btn btn-light border btn-sm" title="Detail">
                                     <i class="bi bi-eye"></i>
@@ -93,7 +97,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-5">
+                        <td colspan="{{ Auth::user()->role === 'admin' ? 8 : 7 }}" class="text-center text-muted py-5">
                             <i class="bi bi-inbox fs-2 d-block mb-2"></i>
                             Belum ada tiket laporan yang tercatat.
                         </td>

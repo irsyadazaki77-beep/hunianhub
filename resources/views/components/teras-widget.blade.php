@@ -194,13 +194,17 @@
         display: flex;
         gap: 6px;
         overflow-x: auto;
-        scrollbar-width: none;
-        padding-right: 20px;
-        -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
-        mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+        scrollbar-width: thin;
+        scrollbar-color: #d6d3cd transparent;
+        padding-bottom: 6px !important;
+        padding-right: 18px;
     }
     .teras-chip-bar::-webkit-scrollbar {
-        display: none;
+        height: 4px;
+    }
+    .teras-chip-bar::-webkit-scrollbar-thumb {
+        background-color: #d6d3cd;
+        border-radius: 999px;
     }
     .teras-chip {
         background-color: #ffffff;

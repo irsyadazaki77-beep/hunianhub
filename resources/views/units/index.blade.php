@@ -23,7 +23,7 @@
                 <a href="{{ route('units.index') }}" class="btn btn-light border btn-sm text-muted">Reset</a>
             @endif
         </form>
-        <button type="button" class="btn btn-success btn-sm fw-semibold align-self-start align-self-lg-auto" data-bs-toggle="modal" data-bs-target="#createUnitModal">
+        <button type="button" class="btn btn-success btn-sm fw-semibold align-self-start align-self-lg-auto text-nowrap flex-shrink-0" data-bs-toggle="modal" data-bs-target="#createUnitModal">
             <i class="bi bi-plus-circle me-1"></i>Tambah Unit
         </button>
     </div>
@@ -78,7 +78,7 @@
                             </td>
                             <td class="text-nowrap">{{ $unit->users_count }} orang</td>
                             <td class="text-end text-nowrap">
-                                <a href="{{ route('units.show', $unit) }}" class="btn btn-outline-info btn-sm" title="Detail Unit" aria-label="Detail Unit {{ $unit->nama_unit }}">
+                                <a href="{{ route('units.show', $unit) }}" class="btn btn-outline-secondary btn-sm" title="Detail Unit" aria-label="Detail Unit {{ $unit->nama_unit }}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editUnitModal{{ $unit->id }}" title="Edit Unit" aria-label="Edit Unit {{ $unit->nama_unit }}">

@@ -218,8 +218,8 @@ function initTabelRiwayat() {
             { data: 'status_update', name: 'status_update' },
             { data: 'catatan', name: 'catatan' },
             { data: 'admin_nama', name: 'admin_nama' },
-            { data: 'created_at', name: 'created_at' },
-            { data: 'aksi', name: 'aksi', orderable: false, searchable: false },
+            { data: 'created_at', name: 'created_at', className: 'text-nowrap small' },
+            { data: 'aksi', name: 'aksi', orderable: false, searchable: false, className: 'text-nowrap' },
         ],
         order: [[6, 'desc']],
         language: {

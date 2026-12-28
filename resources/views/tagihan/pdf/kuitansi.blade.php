@@ -18,14 +18,14 @@
         }
         .header-table {
             width: 100%;
-            border-bottom: 2px solid #0d6efd;
+            border-bottom: 2px solid #2f5e4e;
             padding-bottom: 10px;
             margin-bottom: 14px;
         }
         .brand {
             font-size: 18px;
             font-weight: bold;
-            color: #0d6efd;
+            color: #2f5e4e;
         }
         .subtitle {
             font-size: 9px;
@@ -67,7 +67,7 @@
             color: #111827;
         }
         .amount-box {
-            background-color: #eef5ff;
+            background-color: #edf5f0;
             border: 1px solid #b9d3c8;
             border-radius: 4px;
             padding: 10px 14px;
@@ -83,13 +83,13 @@
         .amount-value {
             font-size: 17px;
             font-weight: bold;
-            color: #0d6efd;
+            color: #1c1917;
             margin-top: 2px;
         }
         .stamp {
             display: inline-block;
-            border: 2px solid #198754;
-            color: #198754;
+            border: 2px solid #2f5e4e;
+            color: #2f5e4e;
             font-weight: bold;
             font-size: 13px;
             padding: 5px 14px;
