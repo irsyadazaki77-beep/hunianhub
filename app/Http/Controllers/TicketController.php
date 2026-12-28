@@ -6,6 +6,7 @@ use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Models\TiketLaporan;
 use App\Services\TicketExtraPhotos;
+use App\Support\TicketUrgency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -20,12 +21,15 @@ class TicketController extends Controller
 
         abort_unless(in_array($user->role, ['admin', 'penghuni']), 403);
 
+        $urgensi = $request->query('urgensi');
+
         $query = TiketLaporan::with(['user', 'unit'])
             ->withExists('riwayatPenanganans')
             ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
             ->when($request->filled('q'), fn ($q) => $q->where('judul', 'like', '%'.$request->string('q').'%'))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('kategori'), fn ($q) => $q->where('kategori', $request->string('kategori')))
+            ->when(TicketUrgency::isValid($urgensi), fn ($q) => $q->where('urgensi', $urgensi))
             ->latest();
 
         $tickets = $query->paginate(10)->withQueryString();
@@ -53,6 +57,8 @@ class TicketController extends Controller
         );
 
         $data = $request->validated();
+        $urgensi = TicketUrgency::validated($request);
+        $data['urgensi'] = $urgensi['urgensi'] ?? TicketUrgency::DEFAULT;
         $files = $photos->validate($request);
         $photos->requirePrimary($files, $request->hasFile('foto_bukti'));
 
@@ -144,7 +150,7 @@ class TicketController extends Controller
 
     public function update(UpdateTicketRequest $request, TiketLaporan $ticket, TicketExtraPhotos $photos)
     {
-        $data = $request->validated();
+        $data = array_replace($request->validated(), TicketUrgency::validated($request));
         $files = $photos->validate($request);
         $hapusTambahan = $request->boolean('hapus_foto_tambahan');
 

@@ -9,7 +9,7 @@
 <div class="mb-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
 
     <a href="{{ route('tickets.index') }}"
-       class="btn btn-light border btn-sm">
+    class="btn btn-light border btn-sm">
 
         <i class="bi bi-arrow-left me-1"></i>
         Kembali ke Daftar Tiket
@@ -101,16 +101,18 @@
 
             </div>
 
-            {{-- Kategori laporan --}}
-            <div class="mb-3">
+            {{-- Kategori dan tingkat urgensi laporan --}}
+<div class="mb-3 d-flex flex-wrap align-items-center gap-2">
 
-                <span class="badge bg-light text-dark border text-uppercase">
+    {{-- Kategori laporan --}}
+    <span class="badge bg-light text-dark border text-uppercase">
+        {{ $ticket->kategori }}
+    </span>
 
-                    {{ $ticket->kategori }}
+    {{-- FITUR 04: Badge tingkat urgensi --}}
+    <x-ticket-urgency-badge :value="$ticket->urgensi" />
 
-                </span>
-
-            </div>
+</div>
 
             {{-- Deskripsi laporan --}}
             <h6 class="fw-semibold small text-muted text-uppercase">
@@ -120,7 +122,7 @@
             </h6>
 
             <p class="mb-0 text-break"
-               style="white-space: pre-line;">{{ $ticket->deskripsi }}</p>
+            style="white-space: pre-line;">{{ $ticket->deskripsi }}</p>
 
         </div>
 

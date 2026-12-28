@@ -2,6 +2,7 @@
     'use strict';
 
     const fields = ['judul', 'kategori', 'deskripsi'];
+    const urgencies = ['rendah', 'sedang', 'tinggi', 'darurat'];
     const maxAge = 7 * 24 * 60 * 60 * 1000;
     const keyFor = (userId) => 'hunianhub:ticket-draft:v1:' + userId;
 
@@ -33,7 +34,9 @@
                         || !record.fields || !fields.every(name => typeof record.fields[name] === 'string')) {
                         return { ok: clear(), data: null };
                     }
-                    return { ok: true, data: Object.fromEntries(fields.map(name => [name, record.fields[name]])) };
+                    const data = Object.fromEntries(fields.map(name => [name, record.fields[name]]));
+                    if (urgencies.includes(record.fields.urgensi)) data.urgensi = record.fields.urgensi;
+                    return { ok: true, data };
                 } catch {
                     return { ok: false, data: null };
                 }
@@ -41,7 +44,8 @@
             write(values) {
                 try {
                     const data = Object.fromEntries(fields.map(name => [name, String(values[name] ?? '')]));
-                    if (!data.judul.trim() && !data.deskripsi.trim() && !data.kategori) return clear();
+                    if (urgencies.includes(values.urgensi)) data.urgensi = values.urgensi;
+                    if (!data.judul.trim() && !data.deskripsi.trim() && !data.kategori && (!data.urgensi || data.urgensi === 'sedang')) return clear();
                     storage.setItem(key, JSON.stringify({ savedAt: now(), fields: data }));
                     return true;
                 } catch {
@@ -64,12 +68,13 @@
 
         const status = panel.querySelector('[data-ticket-draft-status]');
         const clearButton = panel.querySelector('[data-ticket-draft-clear]');
-        const controls = Object.fromEntries(fields.map(name => [name, form.elements.namedItem(name)]));
-        if (!status || !clearButton || fields.some(name => !controls[name] || typeof controls[name].value !== 'string')) return;
+        const activeFields = form.elements.namedItem('urgensi') ? [...fields, 'urgensi'] : fields;
+        const controls = Object.fromEntries(activeFields.map(name => [name, form.elements.namedItem(name)]));
+        if (!status || !clearButton || activeFields.some(name => !controls[name] || typeof controls[name].value !== 'string')) return;
 
         // Storage exceptions never prevent normal form submission.
         const store = makeStore(storage, panel.dataset.ticketDraftPanel);
-        const values = () => Object.fromEntries(fields.map(name => [name, controls[name].value]));
+        const values = () => Object.fromEntries(activeFields.map(name => [name, controls[name].value]));
         const setStatus = message => { status.textContent = message; };
         const report = (ok, success) => {
             setStatus(ok ? success : 'Draft tidak dapat disimpan di browser ini. Formulir tetap bisa dikirim.');
@@ -80,7 +85,7 @@
             if (restoring) return;
             const data = values();
             const ok = store.write(data);
-            const hasContent = data.judul.trim() || data.deskripsi.trim() || data.kategori;
+            const hasContent = data.judul.trim() || data.deskripsi.trim() || data.kategori || (data.urgensi && data.urgensi !== 'sedang');
             report(ok, hasContent ? 'Draft tersimpan otomatis di browser ini.' : 'Belum ada draft yang tersimpan.');
         };
 
@@ -92,9 +97,10 @@
             save();
         } else if (initial.data) {
             restoring = true;
-            for (const name of fields) {
+            for (const name of activeFields) {
                 const control = controls[name];
                 const value = initial.data[name];
+                if (typeof value !== 'string') continue;
                 if (control.tagName === 'SELECT' && !Array.from(control.options).some(option => option.value === value)) continue;
                 control.value = value;
                 control.dispatchEvent(notifyEvent('input'));
@@ -104,7 +110,7 @@
             setStatus('Draft dipulihkan. Pilih kembali foto bukti jika diperlukan.');
         }
 
-        for (const name of fields) {
+        for (const name of activeFields) {
             controls[name].addEventListener('input', save);
             controls[name].addEventListener('change', save);
         }
@@ -117,7 +123,7 @@
                 return;
             }
             restoring = true;
-            for (const name of fields) {
+            for (const name of activeFields) {
                 const control = controls[name];
                 if (control.tagName === 'SELECT') {
                     control.selectedIndex = Array.from(control.options).findIndex(option => option.defaultSelected);

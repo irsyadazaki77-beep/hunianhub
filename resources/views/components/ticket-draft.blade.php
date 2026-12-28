@@ -12,7 +12,7 @@
                 Draft akan tersimpan otomatis saat Anda mengisi formulir.
             </div>
             <div class="small text-muted">
-                Judul, kategori, dan deskripsi tersimpan hingga 7 hari di browser ini.
+                Judul, kategori, urgensi, dan deskripsi tersimpan hingga 7 hari di browser ini.
                 Jangan cantumkan informasi pribadi yang tidak perlu.
                 Foto bukti harus dipilih kembali setelah membuka ulang formulir.
             </div>

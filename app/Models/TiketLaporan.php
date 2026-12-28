@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'deskripsi',
     'foto_bukti',
     'foto_tambahan',
+    'urgensi',
     'status',
 ])]
 class TiketLaporan extends Model
