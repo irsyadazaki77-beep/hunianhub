@@ -4,6 +4,12 @@
 @section('page_title', 'Tiket Laporan Kerusakan')
 
 @section('content')
+@if (session('ticket_draft_created') && auth()->user()->role === 'penghuni')
+    <x-ticket-draft
+        :user-id="auth()->id()"
+        :completed="true"
+    />
+@endif
 
 @if (Auth::user()->role === 'penghuni' && ! Auth::user()->unit_id)
     <div class="alert alert-info">
