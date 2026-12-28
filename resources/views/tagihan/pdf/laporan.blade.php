@@ -103,8 +103,8 @@
         .badge-belum { background-color: #f8d7da; color: #842029; }
         .tfoot-row td {
             font-weight: bold;
-            background-color: #eef5ff;
-            border-top: 2px solid #0d6efd;
+            background-color: #f4f7f5;
+            border-top: 2px solid #2f5e4e;
         }
         .footer-table {
             width: 100%;

@@ -241,4 +241,88 @@ class TagihanIuranTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
     }
+
+    public function test_admin_can_search_tagihan_by_unit_or_penghuni_name(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $unitMelati = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar Melati-01']);
+        $unitMawar = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar Mawar-02']);
+
+        $budi = User::factory()->create(['name' => 'Budi Pratama', 'role' => 'penghuni', 'unit_id' => $unitMelati->id]);
+        $siti = User::factory()->create(['name' => 'Siti Aminah', 'role' => 'penghuni', 'unit_id' => $unitMawar->id]);
+
+        TagihanIuran::factory()->belumBayar()->create(['unit_id' => $unitMelati->id, 'user_id' => $budi->id]);
+        TagihanIuran::factory()->belumBayar()->create(['unit_id' => $unitMawar->id, 'user_id' => $siti->id]);
+
+        $this->actingAs($admin)
+            ->get(route('tagihan.index', ['search' => 'Melati']))
+            ->assertOk()
+            ->assertSee('Kamar Melati-01')
+            ->assertDontSee('Kamar Mawar-02');
+
+        $this->actingAs($admin)
+            ->get(route('tagihan.index', ['search' => 'Siti']))
+            ->assertOk()
+            ->assertSee('Kamar Mawar-02')
+            ->assertDontSee('Kamar Melati-01');
+    }
+
+    public function test_upload_bukti_rejects_invalid_file_type_and_blocks_already_paid_bill(): void
+    {
+        Storage::fake('public');
+
+        $unit = Unit::factory()->terisi()->create();
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tagihanBelum = TagihanIuran::factory()->belumBayar()->create([
+            'unit_id' => $unit->id,
+            'user_id' => $penghuni->id,
+        ]);
+
+        // File .txt ditolak validasi mimes
+        $invalidFile = UploadedFile::fake()->create('catatan.txt', 10, 'text/plain');
+        $this->actingAs($penghuni)
+            ->post(route('tagihan.upload-bukti', $tagihanBelum), ['bukti_bayar' => $invalidFile])
+            ->assertSessionHasErrors('bukti_bayar');
+
+        // Tagihan sudah lunas tidak boleh diunggah ulang
+        $tagihanLunas = TagihanIuran::factory()->lunas()->create([
+            'unit_id' => $unit->id,
+            'user_id' => $penghuni->id,
+        ]);
+
+        $validFile = UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
+        $this->actingAs($penghuni)
+            ->post(route('tagihan.upload-bukti', $tagihanLunas), ['bukti_bayar' => $validFile])
+            ->assertSessionHas('error');
+
+        $this->assertEquals('lunas', $tagihanLunas->fresh()->status);
+    }
+
+    public function test_admin_cannot_reject_paid_bill_and_can_preview_laporan_pdf(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $unit = Unit::factory()->terisi()->create();
+        $penghuni = User::factory()->create(['role' => 'penghuni', 'unit_id' => $unit->id]);
+
+        $tagihanLunas = TagihanIuran::factory()->lunas()->create([
+            'unit_id' => $unit->id,
+            'user_id' => $penghuni->id,
+            'periode' => 'Desember 2026',
+        ]);
+
+        // Admin tidak bisa menolak tagihan yang sudah lunas
+        $this->actingAs($admin)
+            ->patch(route('tagihan.tolak', $tagihanLunas))
+            ->assertSessionHas('error');
+
+        $this->assertEquals('lunas', $tagihanLunas->fresh()->status);
+
+        // Admin bisa preview laporan PDF langsung di browser
+        $this->actingAs($admin)
+            ->get(route('tagihan.laporan-pdf', ['periode' => 'Desember 2026', 'preview' => 1]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }
