@@ -16,31 +16,30 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'kategori',
     'deskripsi',
     'foto_bukti',
-    'status'
+    'foto_tambahan',
+    'status',
 ])]
 class TiketLaporan extends Model
 {
     use HasFactory, HasTicketNumber;
 
-    /**
-     * Relasi tiket dengan pengguna yang membuat laporan.
-     */
+    protected function casts(): array
+    {
+        return [
+            'foto_tambahan' => 'array',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * Relasi tiket dengan unit hunian.
-     */
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
     }
 
-    /**
-     * Relasi tiket dengan riwayat penanganan.
-     */
     public function riwayatPenanganans(): HasMany
     {
         return $this->hasMany(RiwayatPenanganan::class);

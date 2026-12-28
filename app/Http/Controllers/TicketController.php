@@ -2,54 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TiketLaporan;
 use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketRequest;
+use App\Models\TiketLaporan;
+use App\Services\TicketExtraPhotos;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 class TicketController extends Controller
 {
-    // Menampilkan daftar laporan
     public function index(Request $request)
     {
         $user = $request->user();
 
-        abort_unless(
-            in_array($user->role, ['admin', 'penghuni']),
-            403
-        );
+        abort_unless(in_array($user->role, ['admin', 'penghuni']), 403);
 
         $query = TiketLaporan::with(['user', 'unit'])
             ->withExists('riwayatPenanganans')
-            ->when(
-                $user->role !== 'admin',
-                fn ($q) => $q->where('user_id', $user->id)
-            )
-            ->when(
-                $request->filled('q'),
-                fn ($q) => $q->where(
-                    'judul',
-                    'like',
-                    '%' . $request->string('q') . '%'
-                )
-            )
-            ->when(
-                $request->filled('status'),
-                fn ($q) => $q->where(
-                    'status',
-                    $request->string('status')
-                )
-            )
-            ->when(
-                $request->filled('kategori'),
-                fn ($q) => $q->where(
-                    'kategori',
-                    $request->string('kategori')
-                )
-            )
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
+            ->when($request->filled('q'), fn ($q) => $q->where('judul', 'like', '%'.$request->string('q').'%'))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('kategori'), fn ($q) => $q->where('kategori', $request->string('kategori')))
             ->latest();
 
         $tickets = $query->paginate(10)->withQueryString();
@@ -57,7 +33,6 @@ class TicketController extends Controller
         return view('tickets.index', compact('tickets'));
     }
 
-    // Menampilkan formulir tambah laporan
     public function create(Request $request)
     {
         abort_unless(
@@ -69,61 +44,58 @@ class TicketController extends Controller
         return view('tickets.create');
     }
 
-    // Menyimpan laporan baru
-    public function store(StoreTicketRequest $request)
+    public function store(StoreTicketRequest $request, TicketExtraPhotos $photos)
     {
+        abort_unless(
+            $request->user()->role === 'penghuni'
+            && $request->user()->unit_id !== null,
+            403
+        );
+
         $data = $request->validated();
+        $files = $photos->validate($request);
+        $photos->requirePrimary($files, $request->hasFile('foto_bukti'));
+
+        unset($data['foto_tambahan'], $data['hapus_foto_tambahan']);
 
         $data['user_id'] = $request->user()->id;
         $data['unit_id'] = $request->user()->unit_id;
         $data['status'] = 'pending';
 
         $foto = null;
+        $tambahan = [];
 
         try {
-
-            // Menyimpan foto bukti apabila tersedia
             if ($request->hasFile('foto_bukti')) {
+                $foto = $request->file('foto_bukti')->store('tiket-laporan', 'local');
 
-                $foto = $request->file('foto_bukti')
-                    ->store('tiket-laporan', 'local');
-
-                if (!$foto) {
-                    throw new \RuntimeException(
-                        'Gagal menyimpan foto.'
-                    );
+                if (! $foto) {
+                    throw new RuntimeException('Gagal menyimpan foto utama.');
                 }
             }
 
+            $tambahan = $photos->store($files);
             $data['foto_bukti'] = $foto;
+            $data['foto_tambahan'] = $tambahan;
 
-            // Menyimpan tiket ke database
             TiketLaporan::create($data);
-
         } catch (Throwable $e) {
-
-            // Menghapus foto apabila penyimpanan tiket gagal
             if ($foto) {
                 Storage::disk('local')->delete($foto);
             }
+            $photos->delete($tambahan);
 
-            // Draft browser tetap tersimpan apabila terjadi kegagalan
             throw $e;
         }
 
-        // Konfirmasi bahwa laporan berhasil dibuat.
-        // Digunakan untuk menghapus draft pada browser.
         return redirect()
             ->route('tickets.index')
             ->with('success', 'Laporan berhasil dibuat!')
             ->with('ticket_draft_created', true);
     }
 
-    // Menampilkan detail laporan
-    public function show(
-        Request $request,
-        TiketLaporan $ticket
-    ) {
+    public function show(Request $request, TiketLaporan $ticket)
+    {
         $this->checkViewAccess($request, $ticket);
 
         $ticket->load([
@@ -135,110 +107,115 @@ class TicketController extends Controller
         return view('tickets.show', compact('ticket'));
     }
 
-    // Menampilkan dan mengunduh foto bukti
-    public function photo(
-        Request $request,
-        TiketLaporan $ticket
-    ) {
+    public function photo(Request $request, TiketLaporan $ticket, TicketExtraPhotos $photos)
+    {
         $this->checkViewAccess($request, $ticket);
 
-        abort_unless(
-            $ticket->foto_bukti
-            && Storage::disk('local')->exists(
-                $ticket->foto_bukti
-            ),
-            404
-        );
+        $path = $ticket->foto_bukti;
+        $name = "bukti-tiket-{$ticket->id}";
 
-        // Download foto bukti
-        if ($request->routeIs('tickets.download')) {
+        if ($request->query->has('tambahan')) {
+            // The requested index is not treated as a filesystem path.
+            $index = $request->query->all()['tambahan'] ?? null;
+            $path = $photos->pathFor($ticket->foto_tambahan ?? [], $index);
 
-            $extension = pathinfo(
-                $ticket->foto_bukti,
-                PATHINFO_EXTENSION
-            );
+            abort_unless($path, 404);
 
-            return Storage::disk('local')->download(
-                $ticket->foto_bukti,
-                "bukti-tiket-{$ticket->id}.{$extension}"
-            );
+            $name .= '-tambahan-'.((int) $index + 1);
         }
 
-        // Menampilkan foto bukti
-        return Storage::disk('local')
-            ->response($ticket->foto_bukti);
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        if ($request->routeIs('tickets.download')) {
+            $extension = pathinfo($path, PATHINFO_EXTENSION);
+
+            return Storage::disk('local')->download($path, "{$name}.{$extension}");
+        }
+
+        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store']);
     }
 
-    // Menampilkan formulir edit laporan
-    public function edit(
-        Request $request,
-        TiketLaporan $ticket
-    ) {
+    public function edit(Request $request, TiketLaporan $ticket)
+    {
         $this->checkModifyAccess($request, $ticket);
 
         return view('tickets.edit', compact('ticket'));
     }
 
-    // Memperbarui laporan
-    public function update(
-        UpdateTicketRequest $request,
-        TiketLaporan $ticket
-    ) {
+    public function update(UpdateTicketRequest $request, TiketLaporan $ticket, TicketExtraPhotos $photos)
+    {
         $data = $request->validated();
+        $files = $photos->validate($request);
+        $hapusTambahan = $request->boolean('hapus_foto_tambahan');
 
-        unset($data['foto_bukti']);
+        unset($data['foto_bukti'], $data['foto_tambahan'], $data['hapus_foto_tambahan']);
 
         $fotoBaru = null;
         $fotoLama = null;
+        $tambahanBaru = null;
+        $tambahanLama = [];
 
         try {
-
             DB::transaction(function () use (
                 $request,
                 $ticket,
                 $data,
+                $files,
+                $hapusTambahan,
+                $photos,
                 &$fotoBaru,
-                &$fotoLama
+                &$fotoLama,
+                &$tambahanBaru,
+                &$tambahanLama
             ) {
-
                 $ticket = TiketLaporan::query()
                     ->lockForUpdate()
                     ->findOrFail($ticket->id);
 
                 $this->checkModifyAccess($request, $ticket);
 
-                // Mengganti foto apabila pengguna memilih foto baru
-                if ($request->hasFile('foto_bukti')) {
+                $photos->requirePrimary(
+                    $files,
+                    $request->hasFile('foto_bukti') || (bool) $ticket->foto_bukti
+                );
 
+                if ($request->hasFile('foto_bukti')) {
                     $fotoLama = $ticket->foto_bukti;
 
-                    $fotoBaru = $request->file('foto_bukti')
-                        ->store('tiket-laporan', 'local');
+                    $fotoBaru = $request->file('foto_bukti')->store('tiket-laporan', 'local');
 
-                    if (!$fotoBaru) {
-                        throw new \RuntimeException(
-                            'Gagal menyimpan foto.'
-                        );
+                    if (! $fotoBaru) {
+                        throw new RuntimeException('Gagal menyimpan foto utama.');
                     }
 
                     $data['foto_bukti'] = $fotoBaru;
                 }
 
+                if ($files !== [] || $hapusTambahan) {
+                    $tambahanLama = $ticket->foto_tambahan ?? [];
+                    // An empty array represents an explicit removal, not an unchanged upload.
+                    $tambahanBaru = $photos->store($files);
+                    $data['foto_tambahan'] = $tambahanBaru;
+                }
+
                 $ticket->update($data);
             });
-
         } catch (Throwable $e) {
-
             if ($fotoBaru) {
                 Storage::disk('local')->delete($fotoBaru);
             }
 
+            $photos->delete($tambahanBaru ?? []);
+
             throw $e;
         }
 
-        // Menghapus foto lama setelah perubahan berhasil disimpan
         if ($fotoBaru && $fotoLama) {
             Storage::disk('local')->delete($fotoLama);
+        }
+
+        if ($tambahanBaru !== null) {
+            $photos->delete($tambahanLama);
         }
 
         return redirect()
@@ -246,43 +223,35 @@ class TicketController extends Controller
             ->with('success', 'Laporan berhasil diperbarui!');
     }
 
-    // Menghapus laporan
-    public function destroy(
-        Request $request,
-        TiketLaporan $ticket
-    ) {
-        $foto = DB::transaction(function () use (
-            $request,
-            $ticket
-        ) {
-
+    public function destroy(Request $request, TiketLaporan $ticket, TicketExtraPhotos $photos)
+    {
+        $paths = DB::transaction(function () use ($request, $ticket) {
             $ticket = TiketLaporan::query()
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
 
             $this->checkModifyAccess($request, $ticket);
 
-            $foto = $ticket->foto_bukti;
+            $paths = $ticket->foto_tambahan ?? [];
+
+            if ($ticket->foto_bukti) {
+                $paths[] = $ticket->foto_bukti;
+            }
 
             $ticket->delete();
 
-            return $foto;
+            return $paths;
         });
 
-        if ($foto) {
-            Storage::disk('local')->delete($foto);
-        }
+        $photos->delete($paths);
 
         return redirect()
             ->route('tickets.index')
             ->with('success', 'Laporan berhasil dihapus!');
     }
 
-    // Pemeriksaan hak akses melihat laporan
-    private function checkViewAccess(
-        Request $request,
-        TiketLaporan $ticket
-    ): void {
+    private function checkViewAccess(Request $request, TiketLaporan $ticket): void
+    {
         $user = $request->user();
 
         abort_unless(
@@ -295,11 +264,8 @@ class TicketController extends Controller
         );
     }
 
-    // Pemeriksaan hak akses edit dan hapus laporan
-    private function checkModifyAccess(
-        Request $request,
-        TiketLaporan $ticket
-    ): void {
+    private function checkModifyAccess(Request $request, TiketLaporan $ticket): void
+    {
         $user = $request->user();
 
         abort_unless(

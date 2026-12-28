@@ -182,12 +182,12 @@
 
             </section>
 
-            {{-- Upload foto bukti --}}
+            {{-- Upload foto utama dan foto tambahan --}}
             <section aria-labelledby="ticket-photo-title">
 
                 <h2 id="ticket-photo-title">
                     <i class="bi bi-camera"></i>
-                    Foto bukti <small>Opsional</small>
+                    Foto utama <small>Opsional</small>
                 </h2>
 
                 <div id="ticket-drop">
@@ -202,7 +202,7 @@
                         aria-describedby="ticket-hint ticket-error"
                     >
 
-                    {{-- Drag and drop foto --}}
+                    {{-- Drag and drop foto utama --}}
                     <label for="foto_bukti" class="ticket-picker" hidden>
 
                         <svg
@@ -219,7 +219,8 @@
                                   rx="7" fill="white"
                                   stroke="currentColor" stroke-width="2"/>
 
-                            <circle cx="33" cy="27" r="4.5" fill="#e8b257"/>
+                            <circle cx="33" cy="27" r="4.5"
+                                    fill="#e8b257"/>
 
                             <path d="M24 46l12-11 7 6 10-11 11 12v8H24z"
                                   fill="#97bda9"/>
@@ -245,7 +246,7 @@
 
                     </label>
 
-                    {{-- Preview dan lightbox foto --}}
+                    {{-- Preview dan lightbox foto utama --}}
                     <div id="ticket-preview" @if (! $savedPhoto) hidden @endif>
 
                         <a
@@ -267,7 +268,9 @@
                         </a>
 
                         <div id="ticket-file" aria-live="polite">
+
                             {{ $savedPhoto ? 'Lihat foto saat ini' : '' }}
+
                         </div>
 
                         <div id="ticket-controls" class="flex-wrap gap-2" hidden>
@@ -276,8 +279,10 @@
                                 for="foto_bukti"
                                 class="btn btn-sm btn-light border py-2 px-3"
                             >
+
                                 <i class="bi bi-arrow-repeat me-1"></i>
                                 Ganti foto
+
                             </label>
 
                             <button
@@ -300,29 +305,38 @@
 
                 </div>
 
-                {{-- Validasi foto --}}
+                {{-- Validasi foto utama --}}
                 <div
                     id="ticket-error"
                     role="alert"
                     class="small text-danger mt-2"
                 >
+
                     @error('foto_bukti')
                         {{ $message }}
                     @enderror
+
                 </div>
 
                 <p id="ticket-hint" class="small text-muted mt-2 mb-0">
-                    Satu foto JPG, PNG, atau WebP hingga 2 MB.
+
+                    Satu foto utama JPG, PNG, atau WebP hingga 2 MB.
+
                 </p>
 
                 @if ($savedPhoto)
 
                     <p class="small text-muted mt-2 mb-0">
+
                         Foto lama tetap tersimpan hingga Anda
                         menyimpan penggantinya.
+
                     </p>
 
                 @endif
+
+                {{-- FITUR 03: Multiple Upload Foto Tambahan --}}
+                <x-ticket-extra-photo-input :ticket="$ticket" />
 
             </section>
 

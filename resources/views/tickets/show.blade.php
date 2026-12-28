@@ -9,7 +9,7 @@
 <div class="mb-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
 
     <a href="{{ route('tickets.index') }}"
-    class="btn btn-light border btn-sm">
+       class="btn btn-light border btn-sm">
 
         <i class="bi bi-arrow-left me-1"></i>
         Kembali ke Daftar Tiket
@@ -58,7 +58,9 @@
 
                     {{-- Judul laporan --}}
                     <h5 class="fw-bold mb-1 text-break">
+
                         {{ $ticket->judul }}
+
                     </h5>
 
                     {{-- Informasi unit, pelapor, dan tanggal --}}
@@ -91,8 +93,10 @@
                 @endphp
 
                 <span class="status-pill {{ $pillClass }}">
+
                     <span class="dot"></span>
                     {{ ucfirst($ticket->status) }}
+
                 </span>
 
             </div>
@@ -101,22 +105,22 @@
             <div class="mb-3">
 
                 <span class="badge bg-light text-dark border text-uppercase">
+
                     {{ $ticket->kategori }}
+
                 </span>
 
             </div>
 
             {{-- Deskripsi laporan --}}
             <h6 class="fw-semibold small text-muted text-uppercase">
+
                 Deskripsi Kendala
+
             </h6>
 
             <p class="mb-0 text-break"
-               style="white-space: pre-line;">
-
-                {{ $ticket->deskripsi }}
-
-            </p>
+               style="white-space: pre-line;">{{ $ticket->deskripsi }}</p>
 
         </div>
 
@@ -127,14 +131,38 @@
 
         <div class="saas-card p-4 h-100">
 
-            <h6 class="fw-bold mb-3">
-                Foto Bukti Kerusakan
-            </h6>
+            {{-- Menghitung total foto --}}
+            @php
+                $jumlahFoto = ($ticket->foto_bukti ? 1 : 0)
+                    + count($ticket->foto_tambahan ?? []);
+            @endphp
 
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+
+                <h6 class="fw-bold mb-0">
+
+                    Foto Bukti Kerusakan
+
+                </h6>
+
+                <span class="badge bg-light text-dark border">
+
+                    {{ $jumlahFoto }} Foto
+
+                </span>
+
+            </div>
+
+            {{-- Foto utama --}}
             @if ($ticket->foto_bukti)
 
-                {{-- Komponen lightbox foto --}}
                 @include('tickets._photo_viewer')
+
+                <div class="small fw-semibold text-muted mb-2">
+
+                    Foto Utama
+
+                </div>
 
                 <a class="ticket-zoom"
                    data-ticket-zoom
@@ -155,12 +183,12 @@
 
                 </a>
 
-                {{-- Unduh foto bukti --}}
+                {{-- Unduh foto utama --}}
                 <a href="{{ route('tickets.download', $ticket) }}"
                    class="btn btn-sm btn-outline-dark mt-3">
 
                     <i class="bi bi-download me-1"></i>
-                    Unduh foto
+                    Unduh foto utama
 
                 </a>
 
@@ -171,12 +199,17 @@
                     <i class="bi bi-image fs-2 d-block mb-2"></i>
 
                     <span class="small">
-                        Tidak ada foto bukti yang dilampirkan.
+
+                        Tidak ada foto utama yang dilampirkan.
+
                     </span>
 
                 </div>
 
             @endif
+
+            {{-- FITUR 03: Galeri foto bukti tambahan --}}
+            <x-ticket-extra-photo-gallery :ticket="$ticket" />
 
         </div>
 
@@ -203,6 +236,7 @@
             Belum ada riwayat penanganan dari pengelola.
 
             Status laporan saat ini:
+
             <strong>{{ ucfirst($ticket->status) }}</strong>.
 
         </div>
