@@ -214,21 +214,21 @@
                             aria-hidden="true"
                         >
                             <rect x="8" y="12" width="51" height="41"
-                                  rx="7" fill="#d6e7dd"
+                                  rx="7" fill="#ece8ff"
                                   transform="rotate(-13 33 33)"/>
 
                             <rect x="18" y="14" width="52" height="42"
                                   rx="7" fill="white"
                                   stroke="currentColor" stroke-width="2"/>
 
-                            <circle cx="33" cy="27" r="4.5" fill="#e8b257"/>
+                            <circle cx="33" cy="27" r="4.5" fill="#b8f35b"/>
 
                             <path d="M24 46l12-11 7 6 10-11 11 12v8H24z"
-                                  fill="#97bda9"/>
+                                  fill="#d4d4ce"/>
 
                             <circle cx="65" cy="52" r="12"
-                                    fill="currentColor"
-                                    stroke="#f5faf7" stroke-width="3"/>
+                                    fill="#111111"
+                                    stroke="#f6f6f3" stroke-width="3"/>
 
                             <path d="M65 47v10m-5-5h10"
                                   stroke="white"

@@ -10,11 +10,11 @@
 </head>
 <body>
     <div class="d-flex flex-column flex-lg-row min-vh-100">
-        <!-- Role-Aware Warm Stone Sidebar (Offcanvas on mobile) -->
+        <!-- Role-Aware Airy Neo-Bento Sidebar (Offcanvas on mobile) -->
         <aside class="sidebar-light offcanvas-lg offcanvas-start d-flex flex-column p-3" tabindex="-1" id="dashboardSidebar" aria-labelledby="dashboardSidebarLabel">
-            <div class="d-flex align-items-center justify-content-between mb-3 px-2">
+            <div class="d-flex align-items-center justify-content-between mb-4 px-2">
                 <a href="{{ route('home') }}" id="dashboardSidebarLabel" class="d-flex align-items-center gap-2 text-dark text-decoration-none fw-bold fs-5">
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-2 bg-primary text-white flex-shrink-0" style="width: 32px; height: 32px;">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-lime text-dark flex-shrink-0" style="width: 34px; height: 34px; border: 1px solid #9fd940;">
                         <i class="bi bi-houses-fill fs-6"></i>
                     </span>
                     <span>HunianHub</span>
@@ -51,7 +51,7 @@
                             <i class="bi bi-person-vcard"></i>
                             <span class="flex-grow-1">Penduduk Nonpermanen</span>
                             @if ($pendingRtCount > 0)
-                                <span class="badge bg-warning text-dark rounded-pill">{{ $pendingRtCount }}</span>
+                                <span class="badge-nav-count">{{ $pendingRtCount }}</span>
                             @endif
                         </a>
                     </li>
@@ -63,7 +63,7 @@
                             <i class="bi bi-activity"></i>
                             <span class="flex-grow-1">Tracking Laporan</span>
                             @if ($pendingTiketCount > 0)
-                                <span class="badge bg-warning text-dark rounded-pill">{{ $pendingTiketCount }}</span>
+                                <span class="badge-nav-count">{{ $pendingTiketCount }}</span>
                             @endif
                         </a>
                     </li>
@@ -81,7 +81,7 @@
                             <i class="bi bi-receipt"></i>
                             <span class="flex-grow-1">Kelola Tagihan</span>
                             @if ($pendingTagihanCount > 0)
-                                <span class="badge bg-warning text-dark rounded-pill">{{ $pendingTagihanCount }}</span>
+                                <span class="badge-nav-count">{{ $pendingTagihanCount }}</span>
                             @endif
                         </a>
                     </li>
@@ -136,7 +136,7 @@
                 </div>
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                    <button type="submit" class="btn btn-outline-primary btn-pill btn-sm w-100">
                         <i class="bi bi-box-arrow-right me-1"></i>Keluar
                     </button>
                 </form>
@@ -147,21 +147,21 @@
         <div class="flex-grow-1 d-flex flex-column min-w-0" style="min-width: 0;">
             <header class="topbar-light px-3 px-md-4 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="d-flex align-items-center gap-2 gap-md-3">
-                    <button class="btn btn-light border btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#dashboardSidebar" aria-controls="dashboardSidebar" aria-label="Buka Menu">
+                    <button class="btn btn-white bg-white border btn-sm rounded-3 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#dashboardSidebar" aria-controls="dashboardSidebar" aria-label="Buka Menu">
                         <i class="bi bi-list fs-5 lh-1"></i>
                     </button>
                     <h6 class="fw-bold mb-0 text-dark">@yield('page_title', 'Dashboard')</h6>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{{ route('home') }}" class="btn btn-light border btn-sm text-secondary">
+                    <a href="{{ route('home') }}" class="btn bg-white border btn-pill btn-sm px-3 text-dark">
                         <i class="bi bi-house-door me-1"></i>Portal
                     </a>
                     @if (Auth::user()?->role === 'penghuni' && Auth::user()?->unit_id)
-                        <a href="{{ route('tickets.create') }}" class="btn btn-dark btn-sm fw-semibold">
+                        <a href="{{ route('tickets.create') }}" class="btn btn-primary btn-pill btn-sm px-3 fw-semibold">
                             <i class="bi bi-plus-lg me-1"></i>Buat Laporan
                         </a>
                     @elseif (Auth::user()?->role === 'admin')
-                        <a href="{{ route('penanganan.riwayat.create') }}" class="btn btn-dark btn-sm fw-semibold">
+                        <a href="{{ route('penanganan.riwayat.create') }}" class="btn btn-primary btn-pill btn-sm px-3 fw-semibold">
                             <i class="bi bi-plus-lg me-1"></i>Catat Penanganan
                         </a>
                     @endif

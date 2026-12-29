@@ -84,8 +84,8 @@
         </div>
     </div>
 
-    <!-- Floating Trigger Button -->
-    <button type="button" id="terasToggleBtn" class="btn btn-primary teras-fab shadow d-inline-flex align-items-center gap-2 rounded-pill ps-2 pe-3 py-2 fw-semibold" aria-expanded="false" aria-controls="terasPanel">
+    <!-- Floating Trigger Button (Electric Lime Neo-Bento Pill) -->
+    <button type="button" id="terasToggleBtn" class="btn btn-lime teras-fab shadow-sm d-inline-flex align-items-center gap-2 rounded-pill ps-2 pe-3 py-2 fw-bold" aria-expanded="false" aria-controls="terasPanel">
         <img src="{{ asset('images/teras-logo.svg') }}" alt="" width="24" height="24" class="rounded-circle">
         <span>Tanya Teras</span>
     </button>
@@ -103,13 +103,16 @@
         gap: 10px;
     }
     .teras-fab {
-        background-color: #2f5e4e;
-        border-color: #2f5e4e;
+        background-color: #b8f35b;
+        border: 1px solid #9fd940;
+        color: #111111;
         font-size: 0.85rem;
+        box-shadow: 0 8px 24px rgba(17, 17, 17, 0.14) !important;
     }
     .teras-fab:hover {
-        background-color: #23473b;
-        border-color: #23473b;
+        background-color: #a7e642;
+        border-color: #8cc92d;
+        color: #111111;
     }
     .teras-panel {
         width: 400px;
@@ -117,75 +120,75 @@
         height: 550px;
         max-height: calc(100vh - 105px);
         background: #ffffff;
-        border: 1px solid #e5e2dc;
-        border-radius: 16px;
+        border: 1px solid #e6e6e2;
+        border-radius: 20px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
     }
     .teras-header {
-        background-color: #1c1917;
+        background-color: #111111;
     }
     .teras-dot {
         display: inline-block;
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background-color: #4ade80;
+        background-color: #b8f35b;
         margin-right: 5px;
     }
     .teras-messages {
         flex: 1;
         overflow-y: auto;
-        background-color: #faf9f6;
+        background-color: #f6f6f3;
         display: flex;
         flex-direction: column;
         gap: 8px;
     }
     .teras-bubble {
         max-width: 90%;
-        padding: 8px 12px;
-        border-radius: 12px;
+        padding: 9px 13px;
+        border-radius: 14px;
         font-size: 0.84rem;
         line-height: 1.48;
         word-wrap: break-word;
     }
     .teras-bubble-bot {
         align-self: flex-start;
-        background-color: #f3f1ec;
-        color: #1c1917;
-        border: 1px solid #e5e2dc;
+        background-color: #ffffff;
+        color: #111111;
+        border: 1px solid #e6e6e2;
         border-bottom-left-radius: 4px;
     }
     .teras-bubble-user {
         align-self: flex-end;
-        background-color: #2f5e4e;
+        background-color: #111111;
         color: #ffffff;
         border-bottom-right-radius: 4px;
     }
     .teras-bubble code {
         display: inline-block;
-        background-color: #edf5f0;
-        color: #23473b;
-        border: 1px solid #c2dccd;
+        background-color: #ece8ff;
+        color: #4c1d95;
+        border: 1px solid #ddd6fe;
         padding: 0 5px;
-        border-radius: 4px;
+        border-radius: 5px;
         font-size: 0.74rem;
         font-weight: 600;
         white-space: nowrap;
         font-family: inherit;
     }
     .teras-bubble-user code {
-        background-color: rgba(255, 255, 255, 0.2);
-        color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.25);
+        background-color: rgba(184, 243, 91, 0.25);
+        color: #eefad5;
+        border-color: rgba(184, 243, 91, 0.4);
     }
     .teras-meta-row {
         display: flex;
         align-items: center;
         gap: 8px;
         font-size: 0.67rem;
-        color: #78716c;
+        color: #6b6b66;
         margin-top: -4px;
         margin-left: 2px;
     }
@@ -194,7 +197,8 @@
         border: none;
         padding: 0;
         font-size: 0.67rem;
-        color: #2f5e4e;
+        color: #111111;
+        font-weight: 600;
         cursor: pointer;
         text-decoration: underline;
     }
@@ -202,9 +206,9 @@
         align-self: flex-start;
         width: 94%;
         background-color: #ffffff;
-        border: 1px solid #c2dccd;
-        border-left: 3px solid #2f5e4e;
-        border-radius: 10px;
+        border: 1px solid #e6e6e2;
+        border-left: 3px solid #b8f35b;
+        border-radius: 14px;
         padding: 10px 12px;
         font-size: 0.78rem;
     }
@@ -213,7 +217,7 @@
         gap: 6px;
         overflow-x: auto;
         scrollbar-width: thin;
-        scrollbar-color: #d6d3cd transparent;
+        scrollbar-color: #d4d4ce transparent;
         padding-bottom: 6px !important;
         padding-right: 18px;
     }
@@ -221,32 +225,33 @@
         height: 4px;
     }
     .teras-chip-bar::-webkit-scrollbar-thumb {
-        background-color: #d6d3cd;
+        background-color: #d4d4ce;
         border-radius: 999px;
     }
     .teras-chip {
-        background-color: #ffffff;
-        border: 1px solid #d6d3cd;
-        color: #2f5e4e;
+        background-color: #f6f6f3;
+        border: 1px solid #e6e6e2;
+        color: #111111;
         border-radius: 999px;
         font-size: 0.72rem;
+        font-weight: 500;
         padding: 3px 10px;
         white-space: nowrap;
     }
     .teras-chip:hover {
-        background-color: #edf5f0;
-        border-color: #2f5e4e;
-        color: #23473b;
+        background-color: #b8f35b;
+        border-color: #9fd940;
+        color: #111111;
     }
     .teras-wa-btn {
-        background-color: #15803d;
-        border-color: #15803d;
+        background-color: #16a34a;
+        border-color: #16a34a;
         color: #ffffff;
         font-size: 0.72rem;
     }
     .teras-wa-btn:hover {
-        background-color: #166534;
-        border-color: #166534;
+        background-color: #15803d;
+        border-color: #15803d;
         color: #ffffff;
     }
     #terasInput {

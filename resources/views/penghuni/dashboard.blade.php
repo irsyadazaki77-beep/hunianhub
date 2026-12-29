@@ -5,9 +5,9 @@
 
 @section('content')
 @if (Auth::user()->status_lapor_rt !== 'tercatat_rt')
-    <div class="saas-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-start border-4 border-primary">
+    <div class="saas-card p-3 p-md-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-left: 4px solid #b8f35b !important;">
         <div class="d-flex align-items-center gap-3">
-            <span class="bg-primary-subtle text-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
+            <span class="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background-color: #ece8ff; color: #4c1d95;">
                 <i class="bi bi-person-vcard fs-5"></i>
             </span>
             <div>
@@ -35,23 +35,25 @@
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="saas-card p-3 h-100">
-            <div class="text-muted small mb-1">Unit Saya</div>
+        <div class="bento-lime-card p-3 p-xl-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="bento-chip"><span class="dot"></span>Unit Saya</span>
+                <i class="bi bi-door-open fs-5"></i>
+            </div>
             <div class="d-flex flex-column gap-1">
-                <span class="fs-6 fw-bold lh-sm">{{ $unit?->nama_unit ?? 'Belum Ada Unit' }}</span>
-                <div>
-                    <span class="status-pill status-pill-success">
-                        <span class="dot"></span>{{ $unit ? ucfirst($unit->tipe) : 'Non-unit' }}
-                    </span>
-                </div>
+                <span class="fs-5 fw-bold lh-sm">{{ $unit?->nama_unit ?? 'Belum Ada Unit' }}</span>
+                <span class="small fw-medium" style="color: #27272a;">{{ $unit ? ucfirst($unit->tipe) : 'Non-unit' }}</span>
             </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="saas-card p-3 h-100">
-            <div class="text-muted small mb-1">Laporan Saya</div>
-            <div class="d-flex align-items-baseline justify-content-between">
-                <span class="fs-3 fw-bold tabular-nums">{{ $stats['tiket'] }}</span>
+        <div class="saas-card p-3 p-xl-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="text-muted small fw-medium">Laporan Saya</span>
+                <span class="bento-icon-box"><i class="bi bi-ticket-detailed"></i></span>
+            </div>
+            <div class="d-flex align-items-baseline justify-content-between gap-2">
+                <span class="fs-2 fw-bold tabular-nums">{{ $stats['tiket'] }}</span>
                 <span class="status-pill status-pill-info">
                     <span class="dot"></span>{{ $stats['tiket_aktif'] }} diproses
                 </span>
@@ -59,10 +61,13 @@
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="saas-card p-3 h-100">
-            <div class="text-muted small mb-1">Laporan Selesai</div>
-            <div class="d-flex align-items-baseline justify-content-between">
-                <span class="fs-3 fw-bold tabular-nums">{{ $stats['tiket_selesai'] }}</span>
+        <div class="saas-card p-3 p-xl-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="text-muted small fw-medium">Laporan Selesai</span>
+                <span class="bento-icon-box"><i class="bi bi-check2-circle"></i></span>
+            </div>
+            <div class="d-flex align-items-baseline justify-content-between gap-2">
+                <span class="fs-2 fw-bold tabular-nums">{{ $stats['tiket_selesai'] }}</span>
                 <span class="status-pill status-pill-success">
                     <span class="dot"></span>Tuntas
                 </span>
@@ -70,10 +75,13 @@
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="saas-card p-3 h-100">
-            <div class="text-muted small mb-1">Tagihan Belum Lunas</div>
-            <div class="d-flex align-items-baseline justify-content-between">
-                <span class="fs-3 fw-bold tabular-nums">{{ $stats['iuran_belum'] }}</span>
+        <div class="saas-card p-3 p-xl-4 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="text-muted small fw-medium">Tagihan Belum Lunas</span>
+                <span class="bento-icon-box"><i class="bi bi-receipt"></i></span>
+            </div>
+            <div class="d-flex align-items-baseline justify-content-between gap-2">
+                <span class="fs-2 fw-bold tabular-nums">{{ $stats['iuran_belum'] }}</span>
                 <span class="status-pill status-pill-success">
                     <span class="dot"></span>{{ $stats['iuran_lunas'] }} lunas
                 </span>

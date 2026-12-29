@@ -12,7 +12,7 @@
             margin: 0;
         }
         .header {
-            border-bottom: 2px solid #2f5e4e;
+            border-bottom: 3px solid #b8f35b;
             padding-bottom: 10px;
             margin-bottom: 16px;
         }
@@ -22,7 +22,7 @@
         .brand {
             font-size: 18px;
             font-weight: bold;
-            color: #2f5e4e;
+            color: #111111;
         }
         .subtitle {
             font-size: 9px;
@@ -65,8 +65,8 @@
             font-weight: bold;
             color: #111827;
         }
-        .text-primary { color: #2f5e4e; }
-        .text-success { color: #23473b; }
+        .text-primary { color: #111111; }
+        .text-success { color: #14532d; }
         .text-danger { color: #991b1b; }
         .data-table {
             width: 100%;
@@ -74,37 +74,37 @@
             margin-bottom: 18px;
         }
         .data-table th {
-            background-color: #2f5e4e;
+            background-color: #111111;
             color: #ffffff;
             text-align: left;
             padding: 7px 6px;
             font-size: 9.5px;
-            border: 1px solid #2f5e4e;
+            border: 1px solid #111111;
         }
         .data-table td {
             padding: 6px;
-            border: 1px solid #d1d5db;
+            border: 1px solid #e6e6e2;
             vertical-align: top;
         }
         .data-table tbody tr:nth-child(even) {
-            background-color: #f8fafc;
+            background-color: #f6f6f3;
         }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
         .badge {
             display: inline-block;
             padding: 2px 6px;
-            border-radius: 3px;
+            border-radius: 999px;
             font-size: 8.5px;
             font-weight: bold;
         }
-        .badge-lunas { background-color: #d1e7dd; color: #0f5132; }
-        .badge-menunggu { background-color: #fff3cd; color: #664d03; }
-        .badge-belum { background-color: #f8d7da; color: #842029; }
+        .badge-lunas { background-color: #e3fcef; color: #14532d; }
+        .badge-menunggu { background-color: #ece8ff; color: #4c1d95; }
+        .badge-belum { background-color: #fee2e2; color: #991b1b; }
         .tfoot-row td {
             font-weight: bold;
-            background-color: #f4f7f5;
-            border-top: 2px solid #2f5e4e;
+            background-color: #eefad5;
+            border-top: 2px solid #111111;
         }
         .footer-table {
             width: 100%;

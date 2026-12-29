@@ -12,58 +12,58 @@
             padding: 0;
         }
         .header {
-            border-bottom: 2px solid #2f5e4e;
+            border-bottom: 3px solid #b8f35b;
             padding-bottom: 10px;
             margin-bottom: 14px;
         }
         .header-title {
             font-size: 17px;
             font-weight: bold;
-            color: #2f5e4e;
+            color: #111111;
             margin: 0;
         }
         .header-sub {
             font-size: 10px;
-            color: #57534e;
+            color: #6b6b66;
             margin: 3px 0 0;
         }
         .meta {
             margin-bottom: 12px;
             font-size: 9.5px;
-            color: #44403c;
+            color: #52524e;
         }
         .meta strong {
-            color: #1c1917;
+            color: #111111;
         }
         table {
             width: 100%;
             border-collapse: collapse;
         }
         th, td {
-            border: 1px solid #d6d3d1;
+            border: 1px solid #e6e6e2;
             padding: 6px 7px;
             text-align: left;
             vertical-align: top;
         }
         th {
-            background-color: #2f5e4e;
+            background-color: #111111;
             color: #ffffff;
             font-size: 9px;
             text-transform: uppercase;
         }
         tr:nth-child(even) td {
-            background-color: #f7f6f2;
+            background-color: #f6f6f3;
         }
         .badge {
             display: inline-block;
             padding: 2px 6px;
-            border-radius: 4px;
+            border-radius: 999px;
             font-size: 8.5px;
             font-weight: bold;
         }
-        .badge-pending { background: #fef6ec; color: #9a3412; }
-        .badge-proses { background: #eef2f6; color: #334155; }
-        .badge-selesai { background: #edf5f0; color: #23473b; }
+        .badge-pending { background: #fff0e6; color: #9a3412; }
+        .badge-proses { background: #ece8ff; color: #4c1d95; }
+        .badge-selesai { background: #e3fcef; color: #14532d; }
         .text-center { text-align: center; }
         .footer {
             margin-top: 14px;

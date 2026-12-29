@@ -66,9 +66,9 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 bg-primary text-white">
+        <div class="bento-lime-card h-100">
             <div class="card-body">
-                <div class="small opacity-75">Rata-rata Selesai</div>
+                <div class="small fw-medium opacity-75">Rata-rata Selesai</div>
                 <div class="fs-5 fw-bold mt-1">{{ $rataRataWaktu }}</div>
                 <div class="small opacity-75 mt-1">Waktu penyelesaian</div>
             </div>
@@ -87,9 +87,9 @@
                     </span>
                     <span class="small fw-bold text-primary tabular-nums">{{ $stats['persentase_selesai'] }}% ({{ $stats['selesai'] }}/{{ $stats['total'] }})</span>
                 </div>
-                <div class="progress" style="height: 8px; background-color: #e5e2dc;">
-                    <div class="progress-bar bg-primary" role="progressbar"
-                         style="width: {{ $stats['persentase_selesai'] }}%;"
+                <div class="progress" style="height: 8px; background-color: #e6e6e2;">
+                    <div class="progress-bar" role="progressbar"
+                         style="width: {{ $stats['persentase_selesai'] }}%; background-color: #111111;"
                          aria-valuenow="{{ $stats['persentase_selesai'] }}"
                          aria-valuemin="0" aria-valuemax="100"></div>
                 </div>
@@ -172,7 +172,7 @@
                         data-chart="doughnut"
                         data-labels='@json($chartStatus["labels"])'
                         data-values='@json($chartStatus["values"])'
-                        data-colors='@json(["#c2410c", "#475569", "#2f5e4e"])'
+                        data-colors='@json(["#ea580c", "#6d28d9", "#b8f35b"])'
                         height="220"></canvas>
                 </div>
             </div>

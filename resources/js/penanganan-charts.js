@@ -19,11 +19,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const defaultColors = [
-            '#2f5e4e',
-            '#c2410c',
-            '#475569',
-            '#78716c',
-            '#a8a29e',
+            '#111111',
+            '#b8f35b',
+            '#6d28d9',
+            '#16a34a',
+            '#ea580c',
         ];
         const bgColors = colors.length ? colors : defaultColors;
 
@@ -37,7 +37,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             label: 'Jumlah Tiket',
                             data: values,
                             backgroundColor: bgColors,
-                            borderRadius: 6,
+                            borderRadius: 10,
+                            borderSkipped: false,
                         },
                     ],
                 },
@@ -50,8 +51,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         },
                     },
                     scales: {
+                        x: {
+                            grid: {
+                                display: false,
+                            },
+                        },
                         y: {
                             beginAtZero: true,
+                            grid: {
+                                color: '#efefea',
+                            },
                             ticks: {
                                 precision: 0,
                             },
@@ -129,20 +138,22 @@ function initTrenChart() {
                         {
                             label: 'Tiket Masuk',
                             data: payload.masuk,
-                            borderColor: '#c2410c',
-                            backgroundColor: 'rgba(194, 65, 12, 0.1)',
-                            tension: 0.3,
+                            borderColor: '#111111',
+                            backgroundColor: 'rgba(17, 17, 17, 0.08)',
+                            tension: 0.35,
                             fill: true,
                             pointRadius: 3,
+                            pointBackgroundColor: '#111111',
                         },
                         {
                             label: 'Tiket Selesai',
                             data: payload.selesai,
-                            borderColor: '#2f5e4e',
-                            backgroundColor: 'rgba(47, 94, 78, 0.12)',
-                            tension: 0.3,
+                            borderColor: '#84cc16',
+                            backgroundColor: 'rgba(184, 243, 91, 0.28)',
+                            tension: 0.35,
                             fill: true,
                             pointRadius: 3,
+                            pointBackgroundColor: '#65a30d',
                         },
                     ],
                 },

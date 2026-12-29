@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <title>Rekap Data Penduduk Nonpermanen RT/RW</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1c1917; margin: 20px; }
-        .header { border-bottom: 2px solid #2f5e4e; padding-bottom: 10px; margin-bottom: 14px; }
-        .title { font-size: 15px; font-weight: bold; color: #2f5e4e; }
-        .sub { font-size: 10px; color: #57534e; margin-top: 2px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #111111; margin: 20px; }
+        .header { border-bottom: 3px solid #b8f35b; padding-bottom: 10px; margin-bottom: 14px; }
+        .title { font-size: 15px; font-weight: bold; color: #111111; }
+        .sub { font-size: 10px; color: #6b6b66; margin-top: 2px; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #d6d3cd; padding: 6px 8px; text-align: left; }
-        th { background-color: #f3f1ec; font-weight: bold; }
-        .footer { margin-top: 16px; font-size: 10px; color: #78716c; }
+        th, td { border: 1px solid #e6e6e2; padding: 6px 8px; text-align: left; }
+        th { background-color: #111111; color: #ffffff; font-weight: bold; }
+        .footer { margin-top: 16px; font-size: 10px; color: #6b6b66; }
     </style>
 </head>
 <body>

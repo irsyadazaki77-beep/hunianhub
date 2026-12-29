@@ -10,7 +10,7 @@
                 <div class="row g-0">
                     <div class="col-md-5 auth-split-panel text-white p-4 p-md-5 d-flex flex-column justify-content-between">
                         <div>
-                            <span class="badge bg-primary mb-3">Portal Penghuni &amp; Pengelola</span>
+                            <span class="badge bg-lime rounded-pill px-3 py-2 mb-3">Portal Penghuni &amp; Pengelola</span>
                             <h4 class="fw-bold mb-2">Selamat Datang Kembali</h4>
                             <p class="small text-white-50 mb-0">
                                 Masuk untuk memantau laporan kerusakan fasilitas, riwayat penanganan, dan status iuran bulanan Anda.

@@ -12,27 +12,27 @@
             padding: 0;
         }
         .header {
-            border-bottom: 2px solid #2f5e4e;
+            border-bottom: 3px solid #b8f35b;
             padding-bottom: 10px;
             margin-bottom: 16px;
         }
         .header-title {
             font-size: 17px;
             font-weight: bold;
-            color: #2f5e4e;
+            color: #111111;
             margin: 0;
         }
         .header-sub {
             font-size: 10px;
-            color: #57534e;
+            color: #6b6b66;
             margin: 3px 0 0;
         }
         .section-title {
             font-size: 12px;
             font-weight: bold;
-            color: #2f5e4e;
+            color: #111111;
             margin: 16px 0 8px;
-            border-bottom: 1px solid #e5e2dc;
+            border-bottom: 1px solid #e6e6e2;
             padding-bottom: 4px;
         }
         table {
@@ -42,53 +42,53 @@
         .info-table td {
             padding: 5px 8px;
             vertical-align: top;
-            border-bottom: 1px solid #f0eeea;
+            border-bottom: 1px solid #efefea;
         }
         .info-table td.label {
             width: 150px;
-            color: #57534e;
+            color: #6b6b66;
             font-weight: bold;
         }
         .step-table td {
             width: 33.33%;
             text-align: center;
             padding: 8px;
-            border: 1px solid #d6d3d1;
+            border: 1px solid #e6e6e2;
         }
         .step-active {
-            background-color: #edf5f0;
-            border-color: #2f5e4e !important;
-            color: #23473b;
+            background-color: #eefad5;
+            border-color: #111111 !important;
+            color: #111111;
         }
         .step-inactive {
-            background-color: #f7f6f2;
-            color: #78716c;
+            background-color: #f6f6f3;
+            color: #6b6b66;
         }
         .log-table th, .log-table td {
-            border: 1px solid #d6d3d1;
+            border: 1px solid #e6e6e2;
             padding: 6px 8px;
             text-align: left;
             vertical-align: top;
         }
         .log-table th {
-            background-color: #2f5e4e;
+            background-color: #111111;
             color: #ffffff;
             font-size: 9.5px;
             text-transform: uppercase;
         }
         .log-table tr:nth-child(even) td {
-            background-color: #f7f6f2;
+            background-color: #f6f6f3;
         }
         .badge {
             display: inline-block;
             padding: 2px 7px;
-            border-radius: 4px;
+            border-radius: 999px;
             font-size: 9.5px;
             font-weight: bold;
         }
-        .badge-pending { background: #fef6ec; color: #9a3412; }
-        .badge-proses { background: #eef2f6; color: #334155; }
-        .badge-selesai { background: #edf5f0; color: #23473b; }
+        .badge-pending { background: #fff0e6; color: #9a3412; }
+        .badge-proses { background: #ece8ff; color: #4c1d95; }
+        .badge-selesai { background: #e3fcef; color: #14532d; }
         .text-center { text-align: center; }
         .footer {
             margin-top: 20px;

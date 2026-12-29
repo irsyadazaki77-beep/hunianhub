@@ -10,14 +10,14 @@
                 <div class="row g-0">
                     <div class="col-md-4 auth-split-panel text-white p-4 p-md-5 d-flex flex-column justify-content-between">
                         <div>
-                            <span class="badge bg-primary mb-3 text-wrap text-start lh-sm">Wajib Lapor 1x24 Jam &middot; Permendagri 74/2022</span>
+                            <span class="badge bg-lime rounded-pill px-3 py-2 mb-3 text-wrap text-start lh-sm">Wajib Lapor 1x24 Jam &middot; Permendagri 74/2022</span>
                             <h4 class="fw-bold mb-2">Registrasi &amp; Lapor Diri</h4>
                             <p class="small text-white-50 mb-0">
                                 Daftarkan akun penghuni sekaligus lengkapi data penduduk nonpermanen (NIK, asal daerah, &amp; kontak darurat) untuk pendataan RT/RW.
                             </p>
                         </div>
                         <div class="small text-white-50 mt-4">
-                            <i class="bi bi-shield-check text-primary me-1"></i> Data kependudukan hanya dapat diakses oleh Anda dan Pengelola/RT untuk ketertiban lingkungan.
+                            <i class="bi bi-shield-check text-lime me-1"></i> Data kependudukan hanya dapat diakses oleh Anda dan Pengelola/RT untuk ketertiban lingkungan.
                         </div>
                     </div>
 

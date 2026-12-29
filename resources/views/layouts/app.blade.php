@@ -12,7 +12,7 @@
     <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-2">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-dark" href="{{ route('home') }}">
-                <span class="bg-primary text-white rounded-2 px-2 py-1 fs-6">
+                <span class="bg-lime text-dark rounded-3 px-2 py-1 fs-6 border" style="border-color: #9fd940 !important;">
                     <i class="bi bi-houses-fill"></i>
                 </span>
                 <span>HunianHub</span>
@@ -36,20 +36,20 @@
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-2 pb-2 pb-lg-0">
                     @guest
                         <li class="nav-item">
-                            <a class="btn btn-outline-dark btn-sm px-3 fw-medium" href="{{ route('login') }}">
+                            <a class="btn btn-outline-primary btn-pill btn-sm px-3 fw-medium" href="{{ route('login') }}">
                                 Masuk
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-primary btn-sm px-3 fw-semibold" href="{{ route('register') }}">
+                            <a class="btn btn-primary btn-pill btn-sm px-3 fw-semibold" href="{{ route('register') }}">
                                 Daftar Penghuni
                             </a>
                         </li>
                     @else
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle text-dark fw-semibold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-person-circle me-1 text-primary"></i>{{ Auth::user()->name }}
-                                <span class="badge bg-primary-subtle text-primary ms-1 text-uppercase">{{ Auth::user()->role }}</span>
+                                <i class="bi bi-person-circle me-1 text-dark"></i>{{ Auth::user()->name }}
+                                <span class="badge bg-lime ms-1 text-uppercase rounded-pill">{{ Auth::user()->role }}</span>
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
                                 <li>

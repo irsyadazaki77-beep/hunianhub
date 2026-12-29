@@ -31,7 +31,7 @@
 
     .tracking-step.step-completed:not(:last-child)::after,
     .tracking-step.step-completed-success:not(:last-child)::after {
-        background-color: #2f5e4e;
+        background-color: #111111;
     }
 
     .tracking-step-circle {
@@ -43,17 +43,17 @@
         justify-content: center;
         font-size: 1.1rem;
         margin-bottom: 0.5rem;
-        background-color: #e9ecef;
-        color: #6c757d;
+        background-color: #f1f1ec;
+        color: #6b6b66;
         border: 3px solid #fff;
-        box-shadow: 0 0 0 2px #dee2e6;
+        box-shadow: 0 0 0 2px #e6e6e2;
     }
 
     .tracking-step.step-active .tracking-step-circle,
     .tracking-step.step-success .tracking-step-circle {
-        background-color: #2f5e4e;
-        color: #fff;
-        box-shadow: 0 0 0 2px #2f5e4e;
+        background-color: #b8f35b;
+        color: #111111;
+        box-shadow: 0 0 0 2px #111111;
     }
 </style>
 @endpush

@@ -7,8 +7,8 @@
     <div class="container py-3">
         <div class="row align-items-center g-4">
             <div class="col-lg-7">
-                <div class="d-inline-flex align-items-center gap-2 border border-secondary rounded-pill px-3 py-1 small text-light mb-3">
-                    <span class="bg-success rounded-circle d-inline-block" style="width: 8px; height: 8px;"></span>
+                <div class="d-inline-flex align-items-center gap-2 border border-secondary border-opacity-50 rounded-pill px-3 py-1 small text-light mb-3 bg-white bg-opacity-10">
+                    <span class="bg-lime rounded-circle d-inline-block" style="width: 8px; height: 8px;"></span>
                     <span>SDG 11 &middot; Permendagri No. 74 Tahun 2022</span>
                 </div>
                 <h1 class="display-6 fw-bold mb-3">Portal Pendataan Penduduk Nonpermanen &amp; Layanan Hunian</h1>
@@ -17,14 +17,14 @@
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     @auth
-                        <a href="{{ route('dashboard') }}" class="btn btn-primary fw-semibold px-4 py-2">
+                        <a href="{{ route('dashboard') }}" class="btn btn-lime btn-pill fw-semibold px-4 py-2">
                             <i class="bi bi-speedometer2 me-2"></i>Masuk ke Dashboard
                         </a>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-primary fw-semibold px-4 py-2">
+                        <a href="{{ route('login') }}" class="btn btn-lime btn-pill fw-semibold px-4 py-2">
                             <i class="bi bi-box-arrow-in-right me-2"></i>Masuk Akun
                         </a>
-                        <a href="{{ route('register') }}" class="btn btn-outline-light px-4 py-2">
+                        <a href="{{ route('register') }}" class="btn btn-outline-light btn-pill px-4 py-2">
                             Lapor Diri Penghuni Baru
                         </a>
                     @endauth
@@ -32,34 +32,34 @@
             </div>
 
             <div class="col-lg-5">
-                <div class="card bg-dark border border-secondary text-white rounded-4 shadow-lg">
+                <div class="card border border-secondary border-opacity-25 text-white rounded-4 shadow-lg" style="background-color: #19191b;">
                     <div class="card-body p-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <span class="small fw-semibold text-uppercase text-white-50">Statistik Lingkungan Saat Ini</span>
-                            <span class="badge bg-primary">Live</span>
+                            <span class="badge bg-lime rounded-pill px-3">Live</span>
                         </div>
                         <div class="row g-3">
                             <div class="col-6">
-                                <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="p-3 rounded-4 bg-white bg-opacity-10">
                                     <div class="fs-3 fw-bold tabular-nums">{{ $stats['units'] }}</div>
                                     <div class="small text-white-50">Total Unit</div>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-info tabular-nums">{{ $stats['units_kosong'] }}</div>
+                                <div class="p-3 rounded-4 bg-white bg-opacity-10">
+                                    <div class="fs-3 fw-bold tabular-nums" style="color: #c4b5fd;">{{ $stats['units_kosong'] }}</div>
                                     <div class="small text-white-50">Unit Kosong</div>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold tabular-nums" style="color: #6ee7b7;">{{ $stats['tercatat_rt'] }}</div>
-                                    <div class="small text-white-50">Tercatat RT/RW</div>
+                                <div class="p-3 rounded-4" style="background-color: #b8f35b; color: #111111;">
+                                    <div class="fs-3 fw-bold tabular-nums">{{ $stats['tercatat_rt'] }}</div>
+                                    <div class="small fw-medium" style="color: #27272a;">Tercatat RT/RW</div>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="p-3 rounded-3 bg-white bg-opacity-10">
-                                    <div class="fs-3 fw-bold text-warning tabular-nums">{{ $stats['tiket_selesai'] }}</div>
+                                <div class="p-3 rounded-4 bg-white bg-opacity-10">
+                                    <div class="fs-3 fw-bold tabular-nums" style="color: #fdba74;">{{ $stats['tiket_selesai'] }}</div>
                                     <div class="small text-white-50">Laporan Tuntas</div>
                                 </div>
                             </div>
@@ -76,7 +76,7 @@
     <div class="container">
         <div class="row g-4 align-items-center">
             <div class="col-lg-4">
-                <span class="badge bg-primary-subtle text-primary fw-semibold mb-2">Mengapa HunianHub Dibuat?</span>
+                <span class="badge bg-lime rounded-pill px-3 py-2 fw-semibold mb-2">Mengapa HunianHub Dibuat?</span>
                 <h4 class="fw-bold mb-2">Tertib Administrasi Nonpermanen &amp; Hunian Layak</h4>
                 <p class="text-muted small mb-0">
                     Mengacu pada <strong>Permendagri No. 74 Tahun 2022</strong> (aturan wajib lapor 1x24 jam bagi mahasiswa kos &amp; pendatang) serta mendukung <strong>SDG 11</strong> untuk permukiman yang aman dan responsif.
@@ -86,21 +86,21 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <div class="saas-card p-3 h-100">
-                            <div class="text-primary mb-2"><i class="bi bi-person-vcard fs-4"></i></div>
+                            <div class="bento-icon-box mb-3" style="background-color: #ece8ff; color: #4c1d95;"><i class="bi bi-person-vcard"></i></div>
                             <h6 class="fw-bold mb-1">Lapor Diri RT/RW 1x24 Jam</h6>
                             <p class="text-muted small mb-0">Menggantikan fotokopi KTP kertas dengan pendataan digital NIK, asal daerah, dan kontak darurat yang siap direkap ke RT/RW.</p>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="saas-card p-3 h-100">
-                            <div class="text-primary mb-2"><i class="bi bi-wrench-adjustable fs-4"></i></div>
+                            <div class="bento-icon-box mb-3" style="background-color: #eefad5; color: #111111;"><i class="bi bi-wrench-adjustable"></i></div>
                             <h6 class="fw-bold mb-1">Pelaporan &amp; Tracking Fasilitas</h6>
                             <p class="text-muted small mb-0">Laporan kerusakan air, listrik, atau Wi-Fi tercatat rapi beserta foto bukti dan riwayat penanganannya.</p>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="saas-card p-3 h-100">
-                            <div class="text-primary mb-2"><i class="bi bi-receipt fs-4"></i></div>
+                            <div class="bento-icon-box mb-3" style="background-color: #e3fcef; color: #14532d;"><i class="bi bi-receipt"></i></div>
                             <h6 class="fw-bold mb-1">Iuran &amp; Kuitansi PDF</h6>
                             <p class="text-muted small mb-0">Penghuni dapat mengunggah bukti transfer iuran dan mengunduh kuitansi PDF resmi setelah diverifikasi pengelola.</p>
                         </div>

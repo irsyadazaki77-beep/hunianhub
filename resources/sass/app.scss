@@ -1,27 +1,81 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
+// ============================================================================
+// HunianHub — Airy Neo-Bento Design System (Gen-Z Modern)
+// Obsidian Black (#111111) + Electric Lime (#B8F35B) + Soft Pastels
+// ============================================================================
+
 $font-family-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-$primary: #2f5e4e;
-$success: #2f5e4e;
-$dark: #1c1917;
-$body-bg: #f7f6f2;
+
+// Core palette overrides so Bootstrap utilities stay 100% cohesive
+$primary: #111111;
+$secondary: #6b6b66;
+$success: #16a34a;
+$info: #6d28d9;
+$warning: #ea580c;
+$danger: #dc2626;
+$light: #f1f1ec;
+$dark: #111111;
+
+$body-bg: #f6f6f3;
+$body-color: #111111;
+$border-color: #e6e6e2;
+$border-radius: 0.75rem;
+$border-radius-sm: 0.6rem;
+$border-radius-lg: 1.25rem;
+$border-radius-xl: 1.5rem;
+
 $modal-content-bg: #ffffff;
-$modal-content-border-color: #e5e2dc;
+$modal-content-border-color: #e6e6e2;
+$card-border-color: #e6e6e2;
+$card-border-radius: 1.25rem;
 
 @import 'bootstrap/scss/bootstrap';
 @import 'datatables.net-bs5/css/dataTables.bootstrap5.css';
 
+:root {
+    --hh-canvas: #f6f6f3;
+    --hh-surface: #ffffff;
+    --hh-surface-muted: #f1f1ec;
+    --hh-border: #e6e6e2;
+    --hh-ink: #111111;
+    --hh-ink-muted: #6b6b66;
+    --hh-lime: #b8f35b;
+    --hh-lime-hover: #a7e642;
+    --hh-lime-soft: #eefad5;
+    --hh-lavender-bg: #ece8ff;
+    --hh-lavender-text: #4c1d95;
+    --hh-lavender-border: #ddd6fe;
+    --hh-lavender-dot: #6d28d9;
+    --hh-mint-bg: #e3fcef;
+    --hh-mint-text: #14532d;
+    --hh-mint-border: #bbf7d0;
+    --hh-mint-dot: #16a34a;
+    --hh-peach-bg: #fff0e6;
+    --hh-peach-text: #9a3412;
+    --hh-peach-border: #fed7aa;
+    --hh-peach-dot: #ea580c;
+    --hh-rose-bg: #fee2e2;
+    --hh-rose-text: #991b1b;
+    --hh-rose-border: #fecaca;
+    --hh-rose-dot: #dc2626;
+}
+
 body {
     font-family: $font-family-sans-serif;
-    color: #1c1917;
-    background-color: #f7f6f2;
-    letter-spacing: -0.01em;
+    color: var(--hh-ink);
+    background-color: var(--hh-canvas);
+    letter-spacing: -0.012em;
+    -webkit-font-smoothing: antialiased;
 }
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
 }
 
+// ============================================================================
+// Form & DataTables Polish
+// ============================================================================
 select.form-select:not([multiple]):not([size]),
 div.dt-length select.form-select {
     -webkit-appearance: none;
@@ -47,8 +101,21 @@ select.form-select::-ms-expand {
     display: none;
 }
 
+.form-control,
+.form-select {
+    border-color: var(--hh-border);
+    border-radius: 0.75rem;
+    background-color: #ffffff;
+    &:focus {
+        border-color: var(--hh-ink);
+        box-shadow: 0 0 0 3px rgba(184, 243, 91, 0.45);
+    }
+}
+
 .modal-content {
     background-color: #ffffff;
+    border-radius: 20px;
+    border: 1px solid var(--hh-border);
 }
 
 select.form-select-sm:not([multiple]):not([size]),
@@ -79,18 +146,153 @@ div.dt-search {
     white-space: nowrap;
 }
 
-// Public Portal Hero (Warm Charcoal + Architectural Olive Accent)
-.portal-hero {
-    background-color: #1c1917;
-    background-image: radial-gradient(circle at 85% 20%, rgba(47, 94, 78, 0.35) 0%, transparent 52%),
-                      radial-gradient(circle at 12% 85%, rgba(180, 83, 9, 0.16) 0%, transparent 45%);
+div.dt-search input.form-control {
+    border-radius: 9999px;
+    padding-left: 1rem;
+    padding-right: 1rem;
 }
 
-// Warm Stone Minimalist SaaS Shell
+// ============================================================================
+// Buttons (Obsidian Primary + Electric Lime Accent)
+// ============================================================================
+.btn {
+    border-radius: 0.75rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-primary {
+    background-color: var(--hh-ink);
+    border-color: var(--hh-ink);
+    color: #ffffff;
+    &:hover, &:focus, &:active {
+        background-color: #27272a !important;
+        border-color: #27272a !important;
+        color: #ffffff !important;
+    }
+}
+
+.btn-outline-primary {
+    color: var(--hh-ink);
+    border-color: #d4d4ce;
+    background-color: #ffffff;
+    &:hover, &:focus, &:active {
+        color: #ffffff !important;
+        background-color: var(--hh-ink) !important;
+        border-color: var(--hh-ink) !important;
+    }
+}
+
+.btn-lime {
+    background-color: var(--hh-lime);
+    border: 1px solid #9fd940;
+    color: var(--hh-ink);
+    font-weight: 600;
+    &:hover, &:focus, &:active {
+        background-color: var(--hh-lime-hover) !important;
+        border-color: #8cc92d !important;
+        color: var(--hh-ink) !important;
+    }
+}
+
+.btn-pill {
+    border-radius: 9999px;
+}
+
+// High-contrast outline button overrides for WCAG AA on white surfaces
+.btn-outline-warning {
+    color: var(--hh-peach-text);
+    border-color: #fb923c;
+    &:hover, &:focus {
+        color: #ffffff;
+        background-color: var(--hh-peach-dot);
+        border-color: var(--hh-peach-dot);
+    }
+}
+
+.btn-outline-info {
+    color: var(--hh-lavender-text);
+    border-color: #a78bfa;
+    &:hover, &:focus {
+        color: #ffffff;
+        background-color: var(--hh-lavender-dot);
+        border-color: var(--hh-lavender-dot);
+    }
+}
+
+.btn-outline-success {
+    color: var(--hh-mint-text);
+    border-color: #4ade80;
+    &:hover, &:focus {
+        color: #ffffff;
+        background-color: var(--hh-mint-dot);
+        border-color: var(--hh-mint-dot);
+    }
+}
+
+// Soft pastel badges for Bootstrap utility harmony
+.badge-nav-count {
+    background-color: var(--hh-lavender-bg);
+    color: var(--hh-lavender-text);
+    font-weight: 700;
+    font-size: 0.7rem;
+    padding: 0.25em 0.6em;
+    border-radius: 9999px;
+}
+
+.badge-nav-count-lime {
+    background-color: var(--hh-lime);
+    color: var(--hh-ink);
+    font-weight: 700;
+    font-size: 0.7rem;
+    padding: 0.25em 0.6em;
+    border-radius: 9999px;
+}
+
+.nav-link.active .badge-nav-count {
+    background-color: var(--hh-lime);
+    color: var(--hh-ink);
+}
+
+.bg-lime {
+    background-color: var(--hh-lime) !important;
+    color: var(--hh-ink) !important;
+}
+
+.text-lime {
+    color: var(--hh-lime) !important;
+}
+
+.bg-primary-subtle {
+    background-color: var(--hh-lavender-bg) !important;
+}
+
+.text-primary-subtle-ink {
+    color: var(--hh-lavender-text) !important;
+}
+
+// ============================================================================
+// Public Portal Hero (Obsidian + Electric Lime Glow)
+// ============================================================================
+.portal-hero {
+    background-color: #111111;
+    background-image: radial-gradient(circle at 86% 18%, rgba(184, 243, 91, 0.22) 0%, transparent 48%),
+                      radial-gradient(circle at 12% 88%, rgba(167, 139, 250, 0.16) 0%, transparent 44%);
+}
+
+.auth-split-panel {
+    background-color: #111111;
+    background-image: radial-gradient(circle at 82% 20%, rgba(184, 243, 91, 0.24) 0%, transparent 54%),
+                      radial-gradient(circle at 18% 85%, rgba(167, 139, 250, 0.16) 0%, transparent 50%);
+}
+
+// ============================================================================
+// Airy Neo-Bento Shell (White Sidebar + Seamless Alabaster Workspace)
+// ============================================================================
 .sidebar-light {
     width: 248px;
-    background-color: #f3f1ec;
-    border-right: 1px solid #e5e2dc;
+    background-color: #ffffff;
+    border-right: 1px solid var(--hh-border);
     flex-shrink: 0;
 }
 
@@ -104,118 +306,202 @@ div.dt-search {
 }
 
 .sidebar-light .sidebar-label {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.07em;
-    color: #78716c;
+    letter-spacing: 0.08em;
+    color: #9a9a92;
     text-transform: uppercase;
     padding: 0 0.75rem;
     margin-bottom: 0.35rem;
 }
 
 .sidebar-light .nav-link {
-    color: #57534e;
-    border-radius: 0.5rem;
-    padding: 0.55rem 0.75rem;
+    color: #52524e;
+    border-radius: 12px;
+    padding: 0.58rem 0.85rem;
     font-size: 0.875rem;
     font-weight: 500;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.65rem;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sidebar-light .nav-link:hover {
-    background-color: #e7e5e0;
-    color: #1c1917;
+    background-color: var(--hh-surface-muted);
+    color: var(--hh-ink);
 }
 
 .sidebar-light .nav-link.active {
-    background-color: #2f5e4e;
+    background-color: var(--hh-ink);
     color: #ffffff;
     font-weight: 600;
 }
 
 .topbar-light {
-    background-color: #ffffff;
-    border-bottom: 1px solid #e5e2dc;
-    min-height: 60px;
+    background-color: rgba(246, 246, 243, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--hh-border);
+    min-height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
 }
 
+// ============================================================================
+// Bento Cards
+// ============================================================================
 .saas-card {
     background-color: #ffffff;
-    border: 1px solid #e5e2dc;
-    border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+    border: 1px solid var(--hh-border);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(17, 17, 17, 0.02);
+}
+
+.bento-lime-card {
+    background-color: var(--hh-lime);
+    border: 1px solid #a8e448;
+    border-radius: 20px;
+    color: var(--hh-ink);
+    box-shadow: 0 1px 2px rgba(17, 17, 17, 0.03);
+}
+
+.bento-lime-card .bento-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background-color: rgba(17, 17, 17, 0.09);
+    color: var(--hh-ink);
+    border-radius: 9999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.bento-lime-card .bento-chip .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: var(--hh-ink);
+}
+
+.bento-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background-color: var(--hh-surface-muted);
+    color: var(--hh-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.card {
+    border-color: var(--hh-border);
+    border-radius: 20px;
+}
+
+.card-header {
+    border-bottom-color: var(--hh-border);
+    border-top-left-radius: 20px !important;
+    border-top-right-radius: 20px !important;
 }
 
 .card-subtle {
-    border: 1px solid #e5e2dc;
-    border-radius: 12px;
+    border: 1px solid var(--hh-border);
+    border-radius: 20px;
+    background-color: #ffffff;
     transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     &:hover {
-        border-color: #2f5e4e;
+        border-color: var(--hh-ink);
         transform: translateY(-2px);
-        box-shadow: 0 0.5rem 1.25rem rgba(28, 25, 23, 0.07) !important;
+        box-shadow: 0 10px 28px rgba(17, 17, 17, 0.06) !important;
     }
 }
 
-// Status Dot-Badges
+// ============================================================================
+// Pastel Status Dot-Badges (Mint / Lavender / Peach / Rose / Lime)
+// ============================================================================
 .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.65rem;
+    gap: 0.38rem;
+    padding: 0.26rem 0.72rem;
     border-radius: 9999px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 600;
     border: 1px solid transparent;
+    white-space: nowrap;
 }
 
 .status-pill .dot {
     width: 6px;
     height: 6px;
     border-radius: 9999px;
+    flex-shrink: 0;
 }
 
 .status-pill-success {
-    background-color: #edf5f0;
-    color: #23473b;
-    border-color: #c2dccd;
-    .dot { background-color: #2f5e4e; }
+    background-color: var(--hh-mint-bg);
+    color: var(--hh-mint-text);
+    border-color: var(--hh-mint-border);
+    .dot { background-color: var(--hh-mint-dot); }
 }
 
 .status-pill-info {
-    background-color: #eef2f6;
-    color: #334155;
-    border-color: #cbd5e1;
-    .dot { background-color: #475569; }
+    background-color: var(--hh-lavender-bg);
+    color: var(--hh-lavender-text);
+    border-color: var(--hh-lavender-border);
+    .dot { background-color: var(--hh-lavender-dot); }
 }
 
 .status-pill-warning {
-    background-color: #fef6ec;
-    color: #9a3412;
-    border-color: #fed7aa;
-    .dot { background-color: #c2410c; }
+    background-color: var(--hh-peach-bg);
+    color: var(--hh-peach-text);
+    border-color: var(--hh-peach-border);
+    .dot { background-color: var(--hh-peach-dot); }
 }
 
 .status-pill-danger {
-    background-color: #fef2f2;
-    color: #991b1b;
-    border-color: #fecaca;
-    .dot { background-color: #dc2626; }
+    background-color: var(--hh-rose-bg);
+    color: var(--hh-rose-text);
+    border-color: var(--hh-rose-border);
+    .dot { background-color: var(--hh-rose-dot); }
 }
 
-.auth-split-panel {
-    background-color: #1c1917;
-    background-image: radial-gradient(circle at 80% 25%, rgba(47, 94, 78, 0.4) 0%, transparent 55%);
+.status-pill-lime {
+    background-color: var(--hh-lime);
+    color: var(--hh-ink);
+    border-color: #a3e635;
+    .dot { background-color: var(--hh-ink); }
 }
 
+// ============================================================================
+// Tables
+// ============================================================================
+.table thead.table-light th {
+    background-color: #fafaf7;
+    color: #6b6b66;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border-bottom-color: var(--hh-border);
+}
+
+.table > :not(caption) > * > * {
+    border-bottom-color: #efefea;
+}
+
+// ============================================================================
+// Mobile Sidebar & Responsive Tweaks
+// ============================================================================
 @media (max-width: 991.98px) {
     .sidebar-light.offcanvas-lg {
         width: 272px;
         max-width: 85vw;
-        border-right: 1px solid #e5e2dc;
+        border-right: 1px solid var(--hh-border);
     }
 
     .navbar-collapse.show,
@@ -224,87 +510,76 @@ div.dt-search {
     }
 }
 
-.btn-outline-primary:focus,
-.btn-outline-primary:active {
-    color: #ffffff;
-}
-
+// ============================================================================
+// Tracking KPI Cards & Accents
+// ============================================================================
 .kpi-filter-card {
     cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, outline-color 0.15s ease;
+    border: 1px solid var(--hh-border) !important;
+    border-radius: 18px !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, outline-color 0.15s ease, border-color 0.15s ease;
     outline: 2px solid transparent;
 
     &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 0.5rem 1rem rgba(28, 25, 23, 0.08) !important;
+        border-color: #d0d0ca !important;
+        box-shadow: 0 8px 20px rgba(17, 17, 17, 0.06) !important;
     }
 
     &.is-active {
-        outline-color: #2f5e4e;
+        outline-color: var(--hh-ink);
     }
 }
 
-.accent-border-warning { border-left: 4px solid #c2410c !important; }
-.accent-border-info { border-left: 4px solid #475569 !important; }
-.accent-border-success { border-left: 4px solid #2f5e4e !important; }
+.accent-border-warning { border-left: 4px solid var(--hh-peach-dot) !important; }
+.accent-border-info { border-left: 4px solid var(--hh-lavender-dot) !important; }
+.accent-border-success { border-left: 4px solid var(--hh-mint-dot) !important; }
 
-.timeline-item-warning { border-left: 3px solid #c2410c !important; }
-.timeline-item-info { border-left: 3px solid #475569 !important; }
-.timeline-item-success { border-left: 3px solid #2f5e4e !important; }
+.timeline-item-warning { border-left: 3px solid var(--hh-peach-dot) !important; }
+.timeline-item-info { border-left: 3px solid var(--hh-lavender-dot) !important; }
+.timeline-item-success { border-left: 3px solid var(--hh-mint-dot) !important; }
 
-.text-status-warning { color: #b45309 !important; }
-.text-status-info { color: #334155 !important; }
-.text-status-success { color: #2f5e4e !important; }
+.text-status-warning { color: var(--hh-peach-text) !important; }
+.text-status-info { color: var(--hh-lavender-text) !important; }
+.text-status-success { color: var(--hh-mint-text) !important; }
 
-// High-contrast outline button overrides for WCAG AA on white surfaces
-.btn-outline-warning {
-    color: #9a3412;
-    border-color: #d97706;
-    &:hover, &:focus {
-        color: #ffffff;
-        background-color: #b45309;
-        border-color: #b45309;
-    }
-}
-
-.btn-outline-info {
-    color: #334155;
-    border-color: #64748b;
-    &:hover, &:focus {
-        color: #ffffff;
-        background-color: #475569;
-        border-color: #475569;
-    }
-}
-
+// ============================================================================
+// Penanganan Tabs (Pill Switcher)
+// ============================================================================
 .penanganan-tabs {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 0.35rem;
     padding: 0.35rem;
-    background-color: #f3f1ec;
-    border: 1px solid #e5e2dc;
-    border-radius: 10px;
+    background-color: #ffffff;
+    border: 1px solid var(--hh-border);
+    border-radius: 9999px;
 }
 
 .penanganan-tabs .nav-link {
-    color: #57534e;
+    color: #52524e;
     font-size: 0.875rem;
     font-weight: 500;
-    border-radius: 8px;
-    padding: 0.45rem 0.9rem;
+    border-radius: 9999px;
+    padding: 0.45rem 1rem;
     border: none;
     background: transparent;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .penanganan-tabs .nav-link:hover {
-    background-color: #e7e5e0;
-    color: #1c1917;
+    background-color: var(--hh-surface-muted);
+    color: var(--hh-ink);
 }
 
 .penanganan-tabs .nav-link.active {
-    background-color: #2f5e4e;
+    background-color: var(--hh-ink);
     color: #ffffff;
     font-weight: 600;
+}
+
+// SweetAlert2 Neo-Bento polish
+.swal2-popup {
+    border-radius: 20px !important;
+    font-family: $font-family-sans-serif !important;
 }
