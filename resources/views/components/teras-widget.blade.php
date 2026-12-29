@@ -85,7 +85,7 @@
     </div>
 
     <!-- Floating Trigger Button (Electric Lime Neo-Bento Pill) -->
-    <button type="button" id="terasToggleBtn" class="btn btn-lime teras-fab shadow-sm d-inline-flex align-items-center gap-2 rounded-pill ps-2 pe-3 py-2 fw-bold" aria-expanded="false" aria-controls="terasPanel">
+    <button type="button" id="terasToggleBtn" class="btn btn-lime teras-fab shadow-sm d-inline-flex align-items-center gap-2 rounded-pill ps-2 pe-3 py-2 fw-bold" aria-expanded="false" aria-controls="terasPanel" title="Buka Teras AI (Alt+T)">
         <img src="{{ asset('images/teras-logo.svg') }}" alt="" width="24" height="24" class="rounded-circle">
         <span>Tanya Teras</span>
     </button>
@@ -779,6 +779,10 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && panel.classList.contains('is-open')) {
             closePanel();
+        } else if (e.altKey && e.key.toLowerCase() === 't') {
+            e.preventDefault();
+            if (!panel.classList.contains('is-open')) openPanel();
+            else closePanel();
         }
     });
 

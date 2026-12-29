@@ -178,11 +178,18 @@
     @if (session('success'))
         <script>
             Swal.fire({
+                toast: true,
+                position: 'top-end',
                 icon: 'success',
-                title: 'Berhasil',
-                text: @json(session('success')),
-                timer: 2500,
-                showConfirmButton: false
+                title: @json(session('success')),
+                timer: 3200,
+                timerProgressBar: true,
+                showConfirmButton: false,
+                customClass: { popup: 'hh-swal-toast' },
+                didOpen: (toast) => {
+                    toast.addEventListener('mouseenter', Swal.stopTimer);
+                    toast.addEventListener('mouseleave', Swal.resumeTimer);
+                }
             });
         </script>
     @endif

@@ -9,6 +9,34 @@ const prefersReducedMotion = () =>
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------------------
+// Global Neo-Bento Toast helper (non-blocking feedback pill)
+// ---------------------------------------------------------------------------
+let toastStack = null;
+const showToast = (message, duration = 2200) => {
+    if (!toastStack) {
+        toastStack = document.createElement('div');
+        toastStack.className = 'hh-toast-stack';
+        toastStack.setAttribute('role', 'status');
+        toastStack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toastStack);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = 'hh-toast';
+    toast.innerHTML = `<span class="hh-toast-dot" aria-hidden="true"></span><span></span>`;
+    toast.querySelector('span:last-child').textContent = message;
+    toastStack.appendChild(toast);
+
+    requestAnimationFrame(() => toast.classList.add('is-visible'));
+
+    setTimeout(() => {
+        toast.classList.remove('is-visible');
+        setTimeout(() => toast.remove(), 260);
+    }, duration);
+};
+window.hhToast = showToast;
+
+// ---------------------------------------------------------------------------
 // Password visibility toggle
 // ---------------------------------------------------------------------------
 document.addEventListener('click', (event) => {
@@ -113,6 +141,30 @@ const initTopbarScroll = () => {
 };
 
 // ---------------------------------------------------------------------------
+// Back-to-top floating pill button (bottom-left, clear of Teras AI)
+// ---------------------------------------------------------------------------
+const initScrollToTop = () => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hh-scroll-top';
+    btn.setAttribute('aria-label', 'Kembali ke atas');
+    btn.setAttribute('title', 'Kembali ke atas');
+    btn.innerHTML = '<i class="bi bi-arrow-up fs-6" aria-hidden="true"></i>';
+    document.body.appendChild(btn);
+
+    const onScroll = () => {
+        btn.classList.toggle('is-visible', window.scrollY > 320);
+    };
+
+    btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    });
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+};
+
+// ---------------------------------------------------------------------------
 // Smooth count-up for clean integer KPI numbers
 // ---------------------------------------------------------------------------
 const initKpiCountUp = () => {
@@ -126,7 +178,7 @@ const initKpiCountUp = () => {
         const target = parseInt(raw, 10);
         if (Number.isNaN(target) || target <= 0 || target > 99999) return;
 
-        const duration = 520;
+        const duration = 560;
         const startTime = performance.now();
 
         const tick = (now) => {
@@ -143,6 +195,68 @@ const initKpiCountUp = () => {
         el.textContent = '0';
         requestAnimationFrame(tick);
     });
+};
+
+// ---------------------------------------------------------------------------
+// Interactive cursor spotlight on Electric Lime Bento cards
+// ---------------------------------------------------------------------------
+const initLimeSpotlight = () => {
+    if (prefersReducedMotion()) return;
+
+    document.querySelectorAll('.bento-lime-card').forEach((card) => {
+        let rafId = null;
+        card.addEventListener('pointermove', (e) => {
+            if (rafId) return;
+            rafId = requestAnimationFrame(() => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty('--mx', `${x.toFixed(1)}%`);
+                card.style.setProperty('--my', `${y.toFixed(1)}%`);
+                rafId = null;
+            });
+        }, { passive: true });
+    });
+};
+
+// ---------------------------------------------------------------------------
+// Silky scroll-reveal for cards/sections below the fold
+// ---------------------------------------------------------------------------
+const initScrollReveal = () => {
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
+
+    const targets = Array.from(
+        document.querySelectorAll('main .card-subtle, main section .saas-card, main .row.g-4 > [class*="col-"] > .saas-card')
+    );
+    if (!targets.length) return;
+
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const belowFold = [];
+
+    targets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        // Leave already-visible elements untouched so there is zero flash on load
+        if (rect.top > vh * 0.92) {
+            el.classList.add('hh-reveal');
+            belowFold.push(el);
+        }
+    });
+
+    if (!belowFold.length) return;
+
+    const observer = new IntersectionObserver(
+        (entries, obs) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    obs.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    belowFold.forEach((el) => observer.observe(el));
 };
 
 // ---------------------------------------------------------------------------
@@ -174,7 +288,6 @@ const initSubmitFeedback = () => {
         submitBtn.classList.add('is-loading');
         submitBtn.setAttribute('aria-busy', 'true');
 
-        // Delay disabling slightly so browser still submits button name/value
         requestAnimationFrame(() => {
             submitBtn.disabled = true;
             submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memproses...`;
@@ -195,6 +308,69 @@ const initSubmitFeedback = () => {
 };
 
 // ---------------------------------------------------------------------------
+// Smooth auto-scroll & focus to the first invalid form field on reload
+// ---------------------------------------------------------------------------
+const initInvalidFieldFocus = () => {
+    const firstInvalid = document.querySelector('main .is-invalid');
+    if (!firstInvalid) return;
+
+    setTimeout(() => {
+        firstInvalid.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        if (typeof firstInvalid.focus === 'function') {
+            firstInvalid.focus({ preventScroll: true });
+        }
+    }, 180);
+};
+
+// ---------------------------------------------------------------------------
+// Auto-dismiss success alerts gently (pauses on hover)
+// ---------------------------------------------------------------------------
+const initAutoDismissAlerts = () => {
+    document.querySelectorAll('.alert-success.alert-dismissible').forEach((alertEl) => {
+        let timer = null;
+        const schedule = () => {
+            timer = setTimeout(() => {
+                try {
+                    const instance = bootstrap.Alert.getOrCreateInstance(alertEl);
+                    instance.close();
+                } catch {
+                    alertEl.remove();
+                }
+            }, 4500);
+        };
+        alertEl.addEventListener('mouseenter', () => clearTimeout(timer));
+        alertEl.addEventListener('mouseleave', schedule);
+        schedule();
+    });
+};
+
+// ---------------------------------------------------------------------------
+// One-click copy for [data-copy] & demo account codes in login panel
+// ---------------------------------------------------------------------------
+const initClickToCopy = () => {
+    document.querySelectorAll('.auth-split-panel code').forEach((codeEl) => {
+        codeEl.classList.add('hh-copyable');
+        codeEl.setAttribute('title', 'Klik untuk menyalin');
+        codeEl.setAttribute('data-copy', codeEl.textContent.trim());
+    });
+
+    document.addEventListener('click', async (event) => {
+        const el = event.target.closest('[data-copy]');
+        if (!el) return;
+
+        const text = el.getAttribute('data-copy') || el.textContent.trim();
+        if (!text) return;
+
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast(`Tersalin: ${text}`);
+        } catch {
+            // Clipboard API blocked; fail gracefully
+        }
+    });
+};
+
+// ---------------------------------------------------------------------------
 // Ctrl+K / Cmd+K quick focus to the first visible search input
 // ---------------------------------------------------------------------------
 const initSearchShortcut = () => {
@@ -207,6 +383,9 @@ const initSearchShortcut = () => {
                 event.preventDefault();
                 searchInput.focus();
                 searchInput.select();
+                searchInput.classList.remove('hh-search-ping');
+                void searchInput.offsetWidth;
+                searchInput.classList.add('hh-search-ping');
             }
         }
     });
@@ -218,7 +397,13 @@ const initSearchShortcut = () => {
 document.addEventListener('DOMContentLoaded', () => {
     initNavProgressBar();
     initTopbarScroll();
+    initScrollToTop();
     initKpiCountUp();
+    initLimeSpotlight();
+    initScrollReveal();
     initSubmitFeedback();
+    initInvalidFieldFocus();
+    initAutoDismissAlerts();
+    initClickToCopy();
     initSearchShortcut();
 });

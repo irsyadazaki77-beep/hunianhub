@@ -768,3 +768,268 @@ main > .row:first-of-type > [class*="col-"]:nth-child(6) { animation-delay: 205m
         scroll-behavior: auto !important;
     }
 }
+
+// ============================================================================
+// Level-Up Motion & Deep Comfort UX (60fps GPU-Composited)
+// ============================================================================
+@view-transition {
+    navigation: auto;
+}
+
+:root {
+    --hh-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --hh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+}
+
+// Clean custom scrollbars for a crisp modern OS feel
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background-color: #d4d4ce;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+    background-color: #a8a8a0;
+}
+
+// Accessible keyboard focus-visible halo (Obsidian + Electric Lime glow)
+:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(184, 243, 91, 0.45);
+}
+.form-control:focus-visible,
+.form-select:focus-visible,
+.btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(184, 243, 91, 0.55) !important;
+}
+
+// Gentle ambient glow drift on Obsidian Hero & Auth Split Panel
+@keyframes hhGlowDrift {
+    0%, 100% {
+        background-position: 0% 0%, 0% 0%;
+    }
+    50% {
+        background-position: 4% 6%, -4% -4%;
+    }
+}
+
+.portal-hero,
+.auth-split-panel {
+    background-size: 112% 112%, 112% 112%;
+    animation: hhGlowDrift 14s ease-in-out infinite;
+}
+
+// Interactive cursor spotlight on Electric Lime Bento hero card
+.bento-lime-card {
+    position: relative;
+    overflow: hidden;
+    --mx: 80%;
+    --my: 20%;
+}
+.bento-lime-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(240px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.45), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.28s ease;
+    pointer-events: none;
+}
+.bento-lime-card:hover::before {
+    opacity: 1;
+}
+.bento-lime-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+// Shimmer light sweep on Electric Lime CTA buttons
+.btn-lime {
+    position: relative;
+    overflow: hidden;
+}
+.btn-lime::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+    transform: skewX(-18deg);
+    transition: left 0.55s var(--hh-ease-out);
+    pointer-events: none;
+}
+.btn-lime:hover::after {
+    left: 160%;
+}
+
+// Playful icon box spring pop on KPI card hover
+.bento-icon-box {
+    transition: transform 0.28s var(--hh-ease-spring), background-color 0.2s ease, color 0.2s ease;
+}
+.saas-card:hover .bento-icon-box,
+.card-subtle:hover .bento-icon-box {
+    transform: scale(1.09) rotate(-4deg);
+    background-color: var(--hh-lime);
+    color: var(--hh-ink);
+}
+
+// Smooth image zoom on hover inside unit/room preview cards
+.card-subtle {
+    overflow: hidden;
+    img {
+        transition: transform 0.45s var(--hh-ease-out);
+    }
+    &:hover img {
+        transform: scale(1.045);
+    }
+}
+
+// Table row refined hover accent
+.table-hover > tbody > tr {
+    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    &:hover {
+        background-color: #fafaf5;
+        box-shadow: inset 3px 0 0 #b8f35b;
+    }
+}
+
+// Scroll-reveal animation for cards/sections entering viewport
+.hh-reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s var(--hh-ease-out), transform 0.55s var(--hh-ease-out);
+    will-change: opacity, transform;
+}
+.hh-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    will-change: auto;
+}
+
+// Smooth subtle pulse ring on Search input when focused via Ctrl+K
+@keyframes hhSearchPing {
+    0% { box-shadow: 0 0 0 0 rgba(184, 243, 91, 0.85); }
+    100% { box-shadow: 0 0 0 10px rgba(184, 243, 91, 0); }
+}
+.hh-search-ping {
+    animation: hhSearchPing 0.55s var(--hh-ease-out);
+}
+
+// Click-to-copy visual cue
+.hh-copyable {
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    &:hover {
+        background-color: rgba(184, 243, 91, 0.25) !important;
+        border-radius: 4px;
+    }
+}
+
+// Floating Neo-Bento Back-to-Top button (bottom-left, clear of Teras)
+.hh-scroll-top {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 1035;
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
+    border: 1px solid #e6e6e2;
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    color: #111111;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(17, 17, 17, 0.1);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px) scale(0.9);
+    transition: opacity 0.22s ease, transform 0.26s var(--hh-ease-spring), visibility 0.22s ease, background-color 0.15s ease;
+    &.is-visible {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+    &:hover {
+        background-color: #111111;
+        border-color: #111111;
+        color: #b8f35b;
+        transform: translateY(-2px) scale(1.04);
+    }
+    &:active {
+        transform: scale(0.94);
+    }
+}
+
+// Sleek floating Toast stack (top-center / bottom-center non-blocking)
+.hh-toast-stack {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 2050;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.hh-toast {
+    background-color: #111111;
+    color: #ffffff;
+    border: 1px solid #27272a;
+    border-radius: 9999px;
+    padding: 8px 16px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 12px 30px rgba(17, 17, 17, 0.22);
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+    transition: opacity 0.22s ease, transform 0.28s var(--hh-ease-spring);
+    .hh-toast-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background-color: #b8f35b;
+        flex-shrink: 0;
+    }
+    &.is-visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+// Sleek SweetAlert2 Toast styling (non-blocking top-right notifications)
+.swal2-toast.hh-swal-toast {
+    border-radius: 16px !important;
+    border: 1px solid #e6e6e2 !important;
+    box-shadow: 0 14px 34px rgba(17, 17, 17, 0.12) !important;
+    padding: 0.75rem 1rem !important;
+    .swal2-timer-progress-bar {
+        background: #b8f35b !important;
+        height: 3px !important;
+    }
+}
