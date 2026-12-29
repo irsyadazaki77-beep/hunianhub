@@ -129,6 +129,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/teras/chat', [TerasAssistantController::class, 'chat'])->middleware('throttle:20,1')->name('teras.chat');
     Route::post('/teras/tickets', [TerasAssistantController::class, 'createTicket'])->middleware(['role:penghuni', 'throttle:10,1'])->name('teras.tickets.store');
     Route::post('/teras/drafts/cancel', [TerasAssistantController::class, 'cancelDraft'])->middleware('role:penghuni')->name('teras.drafts.cancel');
+    Route::post('/teras/admin/riwayat', [TerasAssistantController::class, 'logPenanganan'])->middleware(['role:admin', 'throttle:15,1'])->name('teras.admin.riwayat');
+    Route::patch('/teras/admin/verifikasi-rt/{user}', [TerasAssistantController::class, 'verifyRt'])->middleware(['role:admin', 'throttle:15,1'])->name('teras.admin.verifikasi-rt');
     Route::post('/teras/reset', [TerasAssistantController::class, 'reset'])->name('teras.reset');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

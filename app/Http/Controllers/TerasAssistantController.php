@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RiwayatPenanganan;
 use App\Models\TiketLaporan;
+use App\Models\User;
 use App\Services\TerasContextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -24,7 +27,7 @@ class TerasAssistantController extends Controller
 
     private const MAX_ASSISTANT_HISTORY_CHARS = 280;
 
-    private const MAX_OUTPUT_TOKENS = 260;
+    private const MAX_OUTPUT_TOKENS = 280;
 
     public function chat(Request $request, TerasContextService $context): JsonResponse
     {
@@ -123,17 +126,14 @@ class TerasAssistantController extends Controller
                             $usage = $response->json('usage');
                             if (is_array($usage)) {
                                 $today = now()->toDateString();
-                                $totalTokens = (int) ($usage['total_tokens'] ?? 0);
-                                Cache::put(
-                                    "teras_tokens_today:{$today}",
-                                    (int) Cache::get("teras_tokens_today:{$today}", 0) + $totalTokens,
-                                    now()->endOfDay()
-                                );
-                                Cache::put(
-                                    "teras_calls_today:{$today}",
-                                    (int) Cache::get("teras_calls_today:{$today}", 0) + 1,
-                                    now()->endOfDay()
-                                );
+                                $totalTokens = max(0, (int) ($usage['total_tokens'] ?? 0));
+                                $tokensKey = "teras_tokens_today:{$today}";
+                                $callsKey = "teras_calls_today:{$today}";
+
+                                Cache::add($tokensKey, 0, now()->endOfDay());
+                                Cache::increment($tokensKey, $totalTokens);
+                                Cache::add($callsKey, 0, now()->endOfDay());
+                                Cache::increment($callsKey);
 
                                 Log::info('Teras token usage', [
                                     'user_id' => $user->id,
@@ -183,12 +183,16 @@ class TerasAssistantController extends Controller
             'judul' => ['required', 'string', 'min:3', 'max:255'],
             'kategori' => ['required', Rule::in(['air', 'listrik', 'wifi', 'kebersihan', 'lainnya'])],
             'deskripsi' => ['required', 'string', 'min:5', 'max:5000'],
+            'foto_bukti' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'draft_id' => ['nullable', 'string', 'max:64'],
             'message_index' => ['nullable', 'integer', 'min:0'],
         ], [
             'judul.required' => 'Judul laporan wajib diisi.',
             'kategori.in' => 'Kategori laporan tidak valid.',
             'deskripsi.required' => 'Deskripsi laporan wajib diisi.',
+            'foto_bukti.image' => 'File bukti harus berupa gambar.',
+            'foto_bukti.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto_bukti.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
 
         // Prevent accidental duplicate submission within 10 minutes
@@ -208,17 +212,23 @@ class TerasAssistantController extends Controller
             ], 409);
         }
 
+        $fotoPath = $request->hasFile('foto_bukti')
+            ? $request->file('foto_bukti')->store('tiket', 'public')
+            : null;
+
         $ticket = TiketLaporan::create([
             'user_id' => $user->id,
             'unit_id' => $user->unit_id,
             'judul' => trim($validated['judul']),
             'kategori' => $validated['kategori'],
             'deskripsi' => trim($validated['deskripsi']),
+            'foto_bukti' => $fotoPath,
             'status' => 'pending',
         ]);
 
         $ticketCode = '#'.str_pad((string) $ticket->id, 4, '0', STR_PAD_LEFT);
         $ticketUrl = route('tickets.show', $ticket);
+        $fotoNote = $fotoPath ? ' beserta foto bukti' : '';
 
         // Mark draft inside session history as sent so it persists across refreshes
         $history = $request->session()->get(self::SESSION_KEY, []);
@@ -239,9 +249,10 @@ class TerasAssistantController extends Controller
             $history[$idx]['draft']['sent_ticket_code'] = $ticketCode;
             $history[$idx]['draft']['sent_ticket_url'] = $ticketUrl;
         }
+        $replyText = "Siap! Laporan **{$ticketCode}** ({$ticket->judul}){$fotoNote} sudah Teras kirim ke pengelola dengan status `pending`.";
         $history[] = [
             'role' => 'assistant',
-            'content' => "Siap! Laporan **{$ticketCode}** ({$ticket->judul}) sudah Teras kirim ke pengelola dengan status `pending`.",
+            'content' => $replyText,
             'mode' => 'local',
             'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
         ];
@@ -252,8 +263,74 @@ class TerasAssistantController extends Controller
             'ticket_id' => $ticket->id,
             'ticket_code' => $ticketCode,
             'ticket_url' => $ticketUrl,
-            'reply' => "Siap! Laporan **{$ticketCode}** ({$ticket->judul}) sudah Teras kirim ke pengelola dengan status `pending`.",
+            'reply' => $replyText,
             'actions' => [['label' => "Lihat Tiket {$ticketCode}", 'url' => $ticketUrl]],
+        ], 201);
+    }
+
+    public function verifyRt(Request $request, User $user): JsonResponse
+    {
+        abort_unless(Auth::user()?->role === 'admin', 403);
+        abort_unless($user->role === 'penghuni', 404);
+
+        if (empty($user->nik) || empty($user->asal_daerah)) {
+            return response()->json([
+                'message' => 'Data NIK dan asal daerah penghuni belum lengkap.',
+            ], 422);
+        }
+
+        $user->update(['status_lapor_rt' => 'tercatat_rt']);
+
+        $this->markAdminCardDone($request, (string) $request->input('card_id', ''), 'Tercatat RT');
+
+        $reply = "Siap! Status lapor diri RT/RW **{$user->name}** sudah diverifikasi menjadi `Tercatat RT`.";
+
+        return response()->json([
+            'status' => 'verified',
+            'reply' => $reply,
+            'actions' => [
+                ['label' => 'Cetak Bukti Lapor PDF', 'url' => route('admin.penghuni.surat-lapor', $user)],
+                ['label' => 'Data Penghuni', 'url' => route('admin.penghuni.index')],
+            ],
+        ]);
+    }
+
+    public function logPenanganan(Request $request): JsonResponse
+    {
+        $admin = Auth::user();
+        abort_unless($admin && $admin->role === 'admin', 403);
+
+        $validated = $request->validate([
+            'tiket_id' => ['required', 'integer', 'exists:tiket_laporans,id'],
+            'status_update' => ['required', Rule::in(['pending', 'proses', 'selesai'])],
+            'catatan' => ['required', 'string', 'min:3', 'max:500'],
+            'card_id' => ['nullable', 'string', 'max:64'],
+        ], [
+            'catatan.required' => 'Catatan penanganan wajib diisi.',
+        ]);
+
+        $tiket = DB::transaction(function () use ($validated, $admin) {
+            $tiket = TiketLaporan::findOrFail($validated['tiket_id']);
+            RiwayatPenanganan::create([
+                'tiket_laporan_id' => $tiket->id,
+                'admin_id' => $admin->id,
+                'status_update' => $validated['status_update'],
+                'catatan' => trim($validated['catatan']),
+            ]);
+            $tiket->update(['status' => $validated['status_update']]);
+
+            return $tiket;
+        });
+
+        $code = '#'.str_pad((string) $tiket->id, 4, '0', STR_PAD_LEFT);
+        $this->markAdminCardDone($request, (string) ($validated['card_id'] ?? ''), "Tersimpan ({$validated['status_update']})");
+
+        $reply = "Progres tiket **{$code}** berhasil dicatat dengan status `{$validated['status_update']}`.";
+
+        return response()->json([
+            'status' => 'logged',
+            'reply' => $reply,
+            'actions' => [['label' => "Lihat Tiket {$code}", 'url' => route('penanganan.tiket.show', $tiket)]],
         ], 201);
     }
 
@@ -298,6 +375,28 @@ class TerasAssistantController extends Controller
         return response()->json(['status' => 'ok']);
     }
 
+    private function markAdminCardDone(Request $request, string $cardId, string $doneLabel): void
+    {
+        if ($cardId === '') {
+            return;
+        }
+
+        $history = $request->session()->get(self::SESSION_KEY, []);
+        foreach ($history as $i => $item) {
+            if (! isset($item['admin_cards']) || ! is_array($item['admin_cards'])) {
+                continue;
+            }
+            foreach ($item['admin_cards'] as $j => $card) {
+                if (($card['card_id'] ?? null) === $cardId) {
+                    $history[$i]['admin_cards'][$j]['done_label'] = $doneLabel;
+                    $request->session()->put(self::SESSION_KEY, $history);
+
+                    return;
+                }
+            }
+        }
+    }
+
     /**
      * @param  array<int, array<string, mixed>>  $history
      */
@@ -312,32 +411,40 @@ class TerasAssistantController extends Controller
         int $quotaLimit
     ): JsonResponse {
         $user = Auth::user();
+        $extracted = $user->role === 'penghuni' && $user->unit_id !== null
+            ? $context->extractDraftTicket($reply)
+            : null;
+        $displayReply = $extracted !== null ? $context->stripDraftJsonBlock($reply) : $reply;
+        if ($displayReply === '') {
+            $displayReply = 'Teras sudah siapkan draft laporan di bawah. Silakan cek atau edit sebelum dikirim.';
+        }
+
         $actions = $context->suggestActions($user, $userMessage, $reply);
+        $waLinks = $context->buildAdminWaLinks($user, $userMessage);
+        $adminCards = $context->buildAdminActionCards($user, $userMessage);
         $draft = null;
 
-        if ($user->role === 'penghuni' && $user->unit_id !== null) {
-            $extracted = $context->extractDraftTicket($reply);
-            if ($extracted !== null) {
-                $user->loadMissing('unit');
-                $draft = array_merge($extracted, [
-                    'draft_id' => (string) Str::uuid(),
-                    'unit' => $user->unit?->nama_unit ?? 'Unit Anda',
-                    'edit_url' => route('tickets.create', $extracted),
-                ]);
-                // Avoid duplicate "Pakai Draft Laporan" pill when interactive card is already rendered
-                $actions = array_values(array_filter(
-                    $actions,
-                    fn (array $a) => ($a['label'] ?? '') !== 'Pakai Draft Laporan'
-                ));
-            }
+        if ($extracted !== null) {
+            $user->loadMissing('unit');
+            $draft = array_merge($extracted, [
+                'draft_id' => (string) Str::uuid(),
+                'unit' => $user->unit?->nama_unit ?? 'Unit Anda',
+                'edit_url' => route('tickets.create', $extracted),
+            ]);
+            $actions = array_values(array_filter(
+                $actions,
+                fn (array $a) => ($a['label'] ?? '') !== 'Pakai Draft Laporan'
+            ));
         }
 
         $history[] = ['role' => 'user', 'content' => $userMessage];
         $history[] = [
             'role' => 'assistant',
-            'content' => $reply,
+            'content' => $displayReply,
             'mode' => $mode,
             'actions' => $actions,
+            'wa_links' => $waLinks,
+            'admin_cards' => $adminCards,
             'draft' => $draft,
             'prompt' => $userMessage,
         ];
@@ -345,9 +452,11 @@ class TerasAssistantController extends Controller
         $request->session()->put(self::SESSION_KEY, $trimmed);
 
         return response()->json([
-            'reply' => $reply,
+            'reply' => $displayReply,
             'mode' => $mode,
             'actions' => $actions,
+            'wa_links' => $waLinks,
+            'admin_cards' => $adminCards,
             'draft' => $draft,
             'message_index' => count($trimmed) - 1,
             'quota_remaining' => $quotaRemaining,

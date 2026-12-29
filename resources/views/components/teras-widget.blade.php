@@ -1,18 +1,22 @@
 @auth
 @php
+    $terasContext = app(\App\Services\TerasContextService::class);
+    $terasGreeting = $terasContext->buildProactiveGreeting(Auth::user());
     $terasPrompts = Auth::user()->role === 'admin'
         ? [
+            'Prioritas hari ini',
             'Ringkasan hari ini',
             'Siapa belum bayar?',
             'Unit kosong',
             'Rekap keuangan',
-            'Rekap RT/RW PDF',
+            'Rekap & export',
             'Cek pemakaian token',
             'Buatkan draft WA reminder iuran yang sopan',
         ]
         : [
             'Status lapor RT',
             'Tagihan belum lunas',
+            'Status tiket',
             'Unit & fasilitas saya',
             'Kontak darurat',
             'Cara cetak kuitansi PDF',
@@ -30,9 +34,12 @@
      data-chat-url="{{ route('teras.chat') }}"
      data-ticket-url="{{ route('teras.tickets.store') }}"
      data-cancel-draft-url="{{ route('teras.drafts.cancel') }}"
+     data-admin-riwayat-url="{{ route('teras.admin.riwayat') }}"
+     data-admin-verify-rt-url-base="{{ url('/teras/admin/verifikasi-rt') }}"
      data-reset-url="{{ route('teras.reset') }}"
      data-csrf="{{ csrf_token() }}"
      data-quota-limit="{{ $terasQuotaLimit }}"
+     data-greeting='@json($terasGreeting)'
      data-history='@json($terasHistory)'>
 
     <!-- Popup Panel -->
@@ -105,9 +112,9 @@
         border-color: #23473b;
     }
     .teras-panel {
-        width: 390px;
+        width: 400px;
         max-width: calc(100vw - 24px);
-        height: 540px;
+        height: 550px;
         max-height: calc(100vh - 105px);
         background: #ffffff;
         border: 1px solid #e5e2dc;
@@ -136,11 +143,11 @@
         gap: 8px;
     }
     .teras-bubble {
-        max-width: 88%;
+        max-width: 90%;
         padding: 8px 12px;
         border-radius: 12px;
         font-size: 0.84rem;
-        line-height: 1.45;
+        line-height: 1.48;
         word-wrap: break-word;
     }
     .teras-bubble-bot {
@@ -157,10 +164,21 @@
         border-bottom-right-radius: 4px;
     }
     .teras-bubble code {
-        background-color: rgba(28, 25, 23, 0.08);
-        padding: 1px 5px;
+        display: inline-block;
+        background-color: #edf5f0;
+        color: #23473b;
+        border: 1px solid #c2dccd;
+        padding: 0 5px;
         border-radius: 4px;
-        font-size: 0.78rem;
+        font-size: 0.74rem;
+        font-weight: 600;
+        white-space: nowrap;
+        font-family: inherit;
+    }
+    .teras-bubble-user code {
+        background-color: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.25);
     }
     .teras-meta-row {
         display: flex;
@@ -182,7 +200,7 @@
     }
     .teras-draft-card {
         align-self: flex-start;
-        width: 92%;
+        width: 94%;
         background-color: #ffffff;
         border: 1px solid #c2dccd;
         border-left: 3px solid #2f5e4e;
@@ -220,6 +238,17 @@
         border-color: #2f5e4e;
         color: #23473b;
     }
+    .teras-wa-btn {
+        background-color: #15803d;
+        border-color: #15803d;
+        color: #ffffff;
+        font-size: 0.72rem;
+    }
+    .teras-wa-btn:hover {
+        background-color: #166534;
+        border-color: #166534;
+        color: #ffffff;
+    }
     #terasInput {
         resize: none;
         max-height: 96px;
@@ -233,7 +262,7 @@
         }
         .teras-panel {
             width: calc(100vw - 24px);
-            height: 74vh;
+            height: 76vh;
         }
     }
 </style>
@@ -257,9 +286,12 @@
     const chatUrl = widget.dataset.chatUrl;
     const ticketUrl = widget.dataset.ticketUrl;
     const cancelDraftUrl = widget.dataset.cancelDraftUrl;
+    const adminRiwayatUrl = widget.dataset.adminRiwayatUrl;
+    const adminVerifyRtBase = widget.dataset.adminVerifyRtUrlBase;
     const resetUrl = widget.dataset.resetUrl;
     const csrf = widget.dataset.csrf;
-    const greetingHtml = `Halo <strong>${@json(Str::before(Auth::user()->name, ' '))}</strong>! Ada yang bisa <strong>Teras</strong> bantu hari ini?`;
+    let initialGreeting = 'Halo! Ada yang bisa **Teras** bantu hari ini?';
+    try { initialGreeting = JSON.parse(widget.dataset.greeting || '""') || initialGreeting; } catch {}
 
     const escapeHtml = (str) => String(str)
         .replace(/&/g, '&amp;')
@@ -284,7 +316,9 @@
     };
 
     const scrollBottom = () => {
-        messagesEl.scrollTop = messagesEl.scrollHeight;
+        requestAnimationFrame(() => {
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        });
     };
 
     const autoGrow = () => {
@@ -306,17 +340,31 @@
         header.innerHTML = `<span class="fw-bold text-dark"><i class="bi bi-clipboard2-check text-primary me-1"></i>Konfirmasi Laporan</span><span class="badge bg-light text-dark border text-uppercase">${escapeHtml(draft.kategori)}</span>`;
         card.appendChild(header);
 
-        const body = document.createElement('div');
-        body.className = 'text-secondary mb-2';
-        body.innerHTML = `
+        const viewBody = document.createElement('div');
+        viewBody.className = 'text-secondary mb-2';
+        viewBody.innerHTML = `
             <div class="fw-semibold text-dark">${escapeHtml(draft.judul)}</div>
             <div class="small text-muted mb-1">${escapeHtml(draft.unit || '')}</div>
             <div class="small">${escapeHtml(draft.deskripsi)}</div>
         `;
-        card.appendChild(body);
+        card.appendChild(viewBody);
+
+        // Inline editable fields (hidden until user clicks "Edit")
+        const editBox = document.createElement('div');
+        editBox.className = 'd-none mb-2';
+        editBox.innerHTML = `
+            <input type="text" class="form-control form-control-sm mb-1 teras-draft-judul" maxlength="255" placeholder="Judul laporan" value="${escapeHtml(draft.judul)}">
+            <select class="form-select form-select-sm mb-1 teras-draft-kategori" style="min-height: 31px;">
+                ${['air', 'listrik', 'wifi', 'kebersihan', 'lainnya'].map(k => `<option value="${k}" ${draft.kategori === k ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('')}
+            </select>
+            <textarea rows="2" class="form-control form-control-sm mb-1 teras-draft-deskripsi" maxlength="5000" placeholder="Deskripsi kendala">${escapeHtml(draft.deskripsi)}</textarea>
+            <div class="small text-muted mb-1">Foto bukti (opsional, maks. 2 MB):</div>
+            <input type="file" class="form-control form-control-sm teras-draft-foto" accept=".jpg,.jpeg,.png,.webp">
+        `;
+        card.appendChild(editBox);
 
         const btnWrap = document.createElement('div');
-        btnWrap.className = 'd-flex flex-wrap gap-1';
+        btnWrap.className = 'd-flex flex-wrap gap-1 align-items-center';
 
         if (draft.sent_ticket_code) {
             btnWrap.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Terkirim ${escapeHtml(draft.sent_ticket_code)}</span>`;
@@ -327,13 +375,13 @@
             sendDraftBtn.type = 'button';
             sendDraftBtn.className = 'btn btn-primary btn-sm py-1 px-2 fw-semibold';
             sendDraftBtn.style.fontSize = '0.72rem';
-            sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan Sekarang';
+            sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan';
 
-            const editLink = document.createElement('a');
-            editLink.href = draft.edit_url || '#';
-            editLink.className = 'btn btn-light border btn-sm py-1 px-2';
-            editLink.style.fontSize = '0.72rem';
-            editLink.textContent = 'Edit / Foto';
+            const editToggleBtn = document.createElement('button');
+            editToggleBtn.type = 'button';
+            editToggleBtn.className = 'btn btn-light border btn-sm py-1 px-2';
+            editToggleBtn.style.fontSize = '0.72rem';
+            editToggleBtn.textContent = 'Edit / Foto';
 
             const cancelBtn = document.createElement('button');
             cancelBtn.type = 'button';
@@ -341,7 +389,17 @@
             cancelBtn.style.fontSize = '0.72rem';
             cancelBtn.textContent = 'Batal';
 
+            editToggleBtn.addEventListener('click', () => {
+                const isEditing = !editBox.classList.contains('d-none');
+                editBox.classList.toggle('d-none', isEditing);
+                viewBody.classList.toggle('d-none', !isEditing);
+                editToggleBtn.textContent = isEditing ? 'Edit / Foto' : 'Tutup Edit';
+                scrollBottom();
+            });
+
             cancelBtn.addEventListener('click', () => {
+                editBox.classList.add('d-none');
+                viewBody.classList.remove('d-none');
                 btnWrap.innerHTML = '<span class="small text-muted fst-italic">Draft dibatalkan.</span>';
                 fetch(cancelDraftUrl, {
                     method: 'POST',
@@ -358,29 +416,43 @@
             });
 
             sendDraftBtn.addEventListener('click', async () => {
+                const judulVal = editBox.querySelector('.teras-draft-judul').value.trim();
+                const kategoriVal = editBox.querySelector('.teras-draft-kategori').value;
+                const deskripsiVal = editBox.querySelector('.teras-draft-deskripsi').value.trim();
+                const fotoInput = editBox.querySelector('.teras-draft-foto');
+                const fotoFile = fotoInput.files?.[0] || null;
+
+                if (!judulVal || !deskripsiVal) {
+                    appendBubble('bot', 'Judul dan deskripsi laporan tidak boleh kosong.', [], 'offline');
+                    return;
+                }
+
                 sendDraftBtn.disabled = true;
                 cancelBtn.disabled = true;
                 sendDraftBtn.textContent = 'Mengirim...';
+
+                const formData = new FormData();
+                formData.append('judul', judulVal);
+                formData.append('kategori', kategoriVal);
+                formData.append('deskripsi', deskripsiVal);
+                if (draft.draft_id) formData.append('draft_id', draft.draft_id);
+                if (messageIndex !== null) formData.append('message_index', messageIndex);
+                if (fotoFile) formData.append('foto_bukti', fotoFile);
 
                 try {
                     const res = await fetch(ticketUrl, {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json',
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': csrf,
                         },
-                        body: JSON.stringify({
-                            judul: draft.judul,
-                            kategori: draft.kategori,
-                            deskripsi: draft.deskripsi,
-                            draft_id: draft.draft_id || null,
-                            message_index: messageIndex,
-                        }),
+                        body: formData,
                     });
 
                     const data = await res.json().catch(() => ({}));
                     if (res.ok && data.ticket_code) {
+                        editBox.classList.add('d-none');
+                        viewBody.classList.remove('d-none');
                         btnWrap.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Terkirim ${escapeHtml(data.ticket_code)}</span>`;
                         appendBubble('bot', data.reply, data.actions || [], 'local');
                     } else if (res.status === 409 && data.ticket_code) {
@@ -388,19 +460,19 @@
                     } else {
                         sendDraftBtn.disabled = false;
                         cancelBtn.disabled = false;
-                        sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan Sekarang';
-                        appendBubble('bot', data.message || 'Gagal mengirim laporan. Coba gunakan tombol Edit / Foto.', [], 'offline');
+                        sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan';
+                        appendBubble('bot', data.message || 'Gagal mengirim laporan. Periksa kembali isian atau ukuran foto.', [], 'offline');
                     }
                 } catch {
                     sendDraftBtn.disabled = false;
                     cancelBtn.disabled = false;
-                    sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan Sekarang';
+                    sendDraftBtn.innerHTML = '<i class="bi bi-send me-1"></i>Kirim Laporan';
                     appendBubble('bot', 'Koneksi terganggu saat mengirim laporan.', [], 'offline');
                 }
             });
 
             btnWrap.appendChild(sendDraftBtn);
-            btnWrap.appendChild(editLink);
+            btnWrap.appendChild(editToggleBtn);
             btnWrap.appendChild(cancelBtn);
         }
 
@@ -409,7 +481,121 @@
         scrollBottom();
     };
 
-    const appendBubble = (role, text, actions = [], mode = '', originalPrompt = '', draft = null, messageIndex = null) => {
+    const renderAdminCard = (cardData) => {
+        if (!cardData || !cardData.type) return;
+
+        const card = document.createElement('div');
+        card.className = 'teras-draft-card shadow-sm mt-1';
+
+        if (cardData.type === 'verify_rt') {
+            const ktpBadge = cardData.has_ktp
+                ? `<a href="${escapeHtml(cardData.ktp_url || '#')}" target="_blank" class="text-primary text-decoration-none small"><i class="bi bi-image me-1"></i>Lihat KTP</a>`
+                : `<span class="text-muted small fst-italic">KTP belum diunggah</span>`;
+            card.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold text-dark"><i class="bi bi-person-check text-primary me-1"></i>Verifikasi RT/RW</span>
+                    <span class="badge bg-light text-dark border">${escapeHtml(cardData.unit || '-')}</span>
+                </div>
+                <div class="small text-dark fw-semibold">${escapeHtml(cardData.nama || '-')}</div>
+                <div class="small text-muted mb-2">Asal: ${escapeHtml(cardData.asal_daerah || '-')} &middot; ${ktpBadge}</div>
+            `;
+            const actionArea = document.createElement('div');
+            if (cardData.done_label) {
+                actionArea.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>${escapeHtml(cardData.done_label)}</span>`;
+            } else {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-primary btn-sm py-1 px-2 fw-semibold';
+                btn.style.fontSize = '0.72rem';
+                btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Tandai Tercatat RT';
+                btn.addEventListener('click', async () => {
+                    btn.disabled = true;
+                    btn.textContent = 'Menyimpan...';
+                    try {
+                        const res = await fetch(`${adminVerifyRtBase}/${cardData.user_id}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({ card_id: cardData.card_id }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            actionArea.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Tercatat RT</span>`;
+                            appendBubble('bot', data.reply, data.actions || [], 'local');
+                        } else {
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Tandai Tercatat RT';
+                            appendBubble('bot', data.message || 'Gagal memverifikasi penghuni.', [], 'offline');
+                        }
+                    } catch {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Tandai Tercatat RT';
+                    }
+                });
+                actionArea.appendChild(btn);
+            }
+            card.appendChild(actionArea);
+        } else if (cardData.type === 'riwayat') {
+            card.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold text-dark"><i class="bi bi-tools text-primary me-1"></i>Catat Progres ${escapeHtml(cardData.ticket_code)}</span>
+                    <span class="badge bg-light text-dark border">${escapeHtml(cardData.unit || '-')}</span>
+                </div>
+                <div class="small fw-semibold text-dark mb-2">${escapeHtml(cardData.judul || '')}</div>
+                <select class="form-select form-select-sm mb-1 teras-rw-status" style="min-height: 31px;">
+                    ${['pending', 'proses', 'selesai'].map(s => `<option value="${s}" ${cardData.status_update === s ? 'selected' : ''}>Status: ${s.toUpperCase()}</option>`).join('')}
+                </select>
+                <textarea rows="2" class="form-control form-control-sm mb-2 teras-rw-catatan" maxlength="500">${escapeHtml(cardData.catatan || '')}</textarea>
+            `;
+            const actionArea = document.createElement('div');
+            if (cardData.done_label) {
+                actionArea.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>${escapeHtml(cardData.done_label)}</span>`;
+            } else {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-primary btn-sm py-1 px-2 fw-semibold';
+                btn.style.fontSize = '0.72rem';
+                btn.innerHTML = '<i class="bi bi-save me-1"></i>Simpan Progres';
+                btn.addEventListener('click', async () => {
+                    const statusVal = card.querySelector('.teras-rw-status').value;
+                    const noteVal = card.querySelector('.teras-rw-catatan').value.trim();
+                    if (!noteVal) return;
+                    btn.disabled = true;
+                    btn.textContent = 'Menyimpan...';
+                    try {
+                        const res = await fetch(adminRiwayatUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({
+                                tiket_id: cardData.tiket_id,
+                                status_update: statusVal,
+                                catatan: noteVal,
+                                card_id: cardData.card_id,
+                            }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            actionArea.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-check-circle me-1"></i>Tersimpan (${escapeHtml(statusVal)})</span>`;
+                            appendBubble('bot', data.reply, data.actions || [], 'local');
+                        } else {
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="bi bi-save me-1"></i>Simpan Progres';
+                            appendBubble('bot', data.message || 'Gagal mencatat progres tiket.', [], 'offline');
+                        }
+                    } catch {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="bi bi-save me-1"></i>Simpan Progres';
+                    }
+                });
+                actionArea.appendChild(btn);
+            }
+            card.appendChild(actionArea);
+        }
+
+        messagesEl.appendChild(card);
+        scrollBottom();
+    };
+
+    const appendBubble = (role, text, actions = [], mode = '', originalPrompt = '', draft = null, messageIndex = null, waLinks = [], adminCards = []) => {
         const div = document.createElement('div');
         div.className = `teras-bubble ${role === 'user' ? 'teras-bubble-user' : 'teras-bubble-bot'}`;
         div.innerHTML = formatMarkdown(text);
@@ -457,6 +643,25 @@
             renderDraftCard(draft, messageIndex);
         }
 
+        if (adminCards && adminCards.length > 0) {
+            adminCards.forEach(c => renderAdminCard(c));
+        }
+
+        if (waLinks && waLinks.length > 0) {
+            const waWrap = document.createElement('div');
+            waWrap.className = 'd-flex flex-wrap gap-1 mt-1';
+            waLinks.forEach(w => {
+                const a = document.createElement('a');
+                a.href = w.url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                a.className = 'btn btn-sm rounded-pill py-0 px-2 teras-wa-btn';
+                a.innerHTML = `<i class="bi bi-whatsapp me-1"></i>${escapeHtml(w.label)}`;
+                waWrap.appendChild(a);
+            });
+            messagesEl.appendChild(waWrap);
+        }
+
         if (actions && actions.length > 0) {
             const actionWrap = document.createElement('div');
             actionWrap.className = 'd-flex flex-wrap gap-1 mt-1';
@@ -475,17 +680,17 @@
         return div;
     };
 
-    // Hydrate persisted session history (including mode & action buttons!)
+    // Hydrate persisted session history (including mode, action buttons, WA links, & admin cards)
     let initialHistory = [];
     try { initialHistory = JSON.parse(widget.dataset.history || '[]'); } catch {}
     if (initialHistory.length === 0) {
         const welcome = document.createElement('div');
         welcome.className = 'teras-bubble teras-bubble-bot';
-        welcome.innerHTML = greetingHtml;
+        welcome.innerHTML = formatMarkdown(initialGreeting);
         messagesEl.appendChild(welcome);
     } else {
         initialHistory.forEach((m, idx) => {
-            appendBubble(m.role, m.content, m.actions || [], m.mode || '', m.prompt || '', m.draft || null, idx);
+            appendBubble(m.role, m.content, m.actions || [], m.mode || '', m.prompt || '', m.draft || null, idx, m.wa_links || [], m.admin_cards || []);
         });
     }
 
@@ -549,7 +754,17 @@
                 if (typeof data.quota_remaining !== 'undefined' && typeof data.quota_limit !== 'undefined' && quotaText) {
                     quotaText.textContent = `${data.quota_remaining}/${data.quota_limit}`;
                 }
-                appendBubble('bot', data.reply, data.actions || [], data.mode || '', trimmed, data.draft || null, data.message_index ?? null);
+                appendBubble(
+                    'bot',
+                    data.reply,
+                    data.actions || [],
+                    data.mode || '',
+                    trimmed,
+                    data.draft || null,
+                    data.message_index ?? null,
+                    data.wa_links || [],
+                    data.admin_cards || []
+                );
             }
         } catch (e) {
             typing.remove();
@@ -602,7 +817,7 @@
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
         });
-        messagesEl.innerHTML = `<div class="teras-bubble teras-bubble-bot">Percakapan direset. Ada yang bisa <strong>Teras</strong> bantu?</div>`;
+        messagesEl.innerHTML = `<div class="teras-bubble teras-bubble-bot">${formatMarkdown(initialGreeting)}</div>`;
     });
 })();
 </script>
