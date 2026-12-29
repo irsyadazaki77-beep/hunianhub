@@ -96,17 +96,19 @@
         position: fixed;
         right: 18px;
         bottom: 16px;
-        z-index: 1050;
+        z-index: 1030;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 10px;
+        pointer-events: none;
     }
     .teras-fab {
         background-color: #b8f35b;
         border: 1px solid #9fd940;
         color: #111111;
         font-size: 0.85rem;
+        pointer-events: auto;
         box-shadow: 0 8px 24px rgba(17, 17, 17, 0.14) !important;
         transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, box-shadow 0.2s ease;
     }

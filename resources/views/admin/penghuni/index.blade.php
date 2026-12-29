@@ -99,7 +99,7 @@
     </div>
 </div>
 
-<div class="saas-card overflow-hidden">
+<div class="saas-card">
     <div class="px-4 py-3 border-bottom">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>

@@ -251,7 +251,7 @@
                         <h5 class="modal-title fw-bold">
                             <i class="bi bi-calendar-plus text-primary me-1"></i> Generate Tagihan Bulanan
                         </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
                         <p class="small text-muted">

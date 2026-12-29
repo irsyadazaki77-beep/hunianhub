@@ -113,7 +113,7 @@
 <!-- Edit Modals (placed OUTSIDE table so HTML parser keeps <form> intact) -->
 @foreach ($units as $unit)
     <div class="modal fade" id="editUnitModal{{ $unit->id }}" tabindex="-1" aria-labelledby="editUnitLabel{{ $unit->id }}" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <form method="POST" action="{{ route('units.update', $unit) }}" enctype="multipart/form-data" class="modal-content bg-white shadow">
                 @csrf
                 @method('PUT')
@@ -180,7 +180,7 @@
 
 <!-- Create Modal -->
 <div class="modal fade" id="createUnitModal" tabindex="-1" aria-labelledby="createUnitLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form method="POST" action="{{ route('units.store') }}" enctype="multipart/form-data" class="modal-content bg-white shadow">
             @csrf
             <div class="modal-header">

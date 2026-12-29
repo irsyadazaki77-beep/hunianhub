@@ -113,7 +113,7 @@ select.form-select::-ms-expand {
 }
 
 .modal-content {
-    background-color: #ffffff;
+    background-color: #ffffff !important;
     border-radius: 20px;
     border: 1px solid var(--hh-border);
 }
@@ -490,6 +490,11 @@ div.dt-search input.form-control {
     border-bottom-color: var(--hh-border);
 }
 
+.saas-card > .table-responsive:last-child {
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+}
+
 .table > :not(caption) > * > * {
     border-bottom-color: #efefea;
 }
@@ -584,6 +589,7 @@ div.dt-search input.form-control {
 }
 
 .swal2-popup {
+    background-color: #ffffff !important;
     border-radius: 20px !important;
     font-family: $font-family-sans-serif !important;
     border: 1px solid #e6e6e2 !important;
@@ -807,10 +813,6 @@ main > .row:first-of-type > [class*="col-"]:nth-child(6) { animation-delay: 205m
 // ============================================================================
 // Level-Up Motion & Deep Comfort UX (60fps GPU-Composited)
 // ============================================================================
-@view-transition {
-    navigation: auto;
-}
-
 :root {
     --hh-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --hh-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);

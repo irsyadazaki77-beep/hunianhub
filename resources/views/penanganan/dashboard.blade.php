@@ -66,7 +66,7 @@
     </div>
 
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="bento-lime-card h-100">
+        <div class="card bento-lime-card border-0 h-100">
             <div class="card-body">
                 <div class="small fw-medium opacity-75">Rata-rata Selesai</div>
                 <div class="fs-5 fw-bold mt-1">{{ $rataRataWaktu }}</div>
