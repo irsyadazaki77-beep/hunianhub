@@ -591,21 +591,28 @@ div.dt-search input.form-control {
 }
 
 .swal2-popup .swal2-confirm {
-    background-color: #111111 !important;
-    color: #ffffff !important;
     border-radius: 9999px !important;
     font-weight: 600 !important;
     padding: 0.55rem 1.35rem !important;
     box-shadow: none !important;
 }
 
+// Keep explicit destructive colors (#dc3545, #d97706, etc.), default to Obsidian
+.swal2-popup .swal2-confirm:not([style*="background-color"]) {
+    background-color: #111111;
+    color: #ffffff;
+}
+
 .swal2-popup .swal2-cancel {
-    background-color: #f1f1ec !important;
-    color: #111111 !important;
     border-radius: 9999px !important;
     font-weight: 600 !important;
     padding: 0.55rem 1.35rem !important;
     box-shadow: none !important;
+}
+
+.swal2-popup .swal2-cancel:not([style*="background-color"]) {
+    background-color: #f1f1ec;
+    color: #111111;
 }
 
 .swal2-popup .swal2-styled:focus {
@@ -622,7 +629,7 @@ div.dt-search input.form-control {
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: none;
     }
 }
 
@@ -716,16 +723,17 @@ div.dt-search input.form-control {
 }
 
 // Smooth entrance for main page sections & staggered bento row cards
+// Use `backwards` fill-mode so no resting transform traps fixed modals/dropdowns
 main > .container,
 main > .row,
 main > .saas-card,
 main > .card,
 main > div > .saas-card {
-    animation: hhFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hhFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 main > .row:first-of-type > [class*="col-"] {
-    animation: hhFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hhFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 main > .row:first-of-type > [class*="col-"]:nth-child(1) { animation-delay: 0ms; }
 main > .row:first-of-type > [class*="col-"]:nth-child(2) { animation-delay: 45ms; }
@@ -940,12 +948,12 @@ html {
 .hh-reveal {
     opacity: 0;
     transform: translateY(16px);
-    transition: opacity 0.5s var(--hh-ease-out), transform 0.55s var(--hh-ease-out);
+    transition: opacity 0.48s var(--hh-ease-out), transform 0.52s var(--hh-ease-out);
     will-change: opacity, transform;
 }
 .hh-reveal.is-visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
     will-change: auto;
 }
 

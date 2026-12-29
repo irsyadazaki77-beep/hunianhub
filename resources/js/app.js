@@ -108,7 +108,11 @@ const initNavProgressBar = () => {
             link.dataset.bsToggle ||
             href.includes('/export') ||
             href.includes('/pdf') ||
-            href.includes('/download')
+            href.includes('/download') ||
+            href.includes('/surat-lapor') ||
+            href.includes('/kuitansi') ||
+            href.includes('/photo') ||
+            href.includes('/ktp/')
         ) {
             return;
         }
@@ -117,6 +121,8 @@ const initNavProgressBar = () => {
             const targetUrl = new URL(link.href, window.location.href);
             if (targetUrl.origin === window.location.origin && targetUrl.href !== window.location.href) {
                 start();
+                // Safety auto-reset if a server response streams a download without leaving the page
+                setTimeout(reset, 8000);
             }
         } catch {
             // Ignore malformed URLs
@@ -257,6 +263,19 @@ const initScrollReveal = () => {
     );
 
     belowFold.forEach((el) => observer.observe(el));
+
+    // Ensure elements revealed inside tabs or modals never stay hidden
+    const revealInside = (container) => {
+        container?.querySelectorAll('.hh-reveal:not(.is-visible)').forEach((el) => {
+            el.classList.add('is-visible');
+            observer.unobserve(el);
+        });
+    };
+    document.addEventListener('shown.bs.tab', (e) => {
+        const selector = e.target?.getAttribute('data-bs-target') || e.target?.getAttribute('href');
+        if (selector) revealInside(document.querySelector(selector));
+    });
+    document.addEventListener('shown.bs.modal', (e) => revealInside(e.target));
 };
 
 // ---------------------------------------------------------------------------
@@ -265,45 +284,58 @@ const initScrollReveal = () => {
 const initSubmitFeedback = () => {
     const activeButtons = new WeakMap();
 
+    const restoreButton = (btn) => {
+        if (!btn) return;
+        btn.classList.remove('is-loading');
+        btn.removeAttribute('aria-busy');
+        btn.disabled = false;
+        btn.style.minWidth = '';
+        if (activeButtons.has(btn)) {
+            btn.innerHTML = activeButtons.get(btn);
+        }
+    };
+
     document.addEventListener('submit', (event) => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
-        if (event.defaultPrevented) return;
-        if (form.id === 'terasForm' || form.dataset.noLoading === 'true') return;
-        if ((form.getAttribute('method') || 'get').toLowerCase() === 'get') return;
-        if (form.getAttribute('target') === '_blank') return;
+        if (
+            form.id === 'terasForm' ||
+            form.classList.contains('form-confirm') ||
+            form.dataset.noLoading === 'true' ||
+            (form.getAttribute('method') || 'get').toLowerCase() === 'get' ||
+            form.getAttribute('target') === '_blank'
+        ) {
+            return;
+        }
 
         const submitBtn = event.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
         if (!submitBtn || submitBtn.tagName !== 'BUTTON' || submitBtn.disabled) return;
 
-        if (!activeButtons.has(submitBtn)) {
-            activeButtons.set(submitBtn, submitBtn.innerHTML);
-        }
+        // Defer until all submit listeners finish so preventDefault() is respected reliably
+        setTimeout(() => {
+            if (event.defaultPrevented) return;
 
-        const originalWidth = submitBtn.getBoundingClientRect().width;
-        if (originalWidth > 0) {
-            submitBtn.style.minWidth = `${originalWidth}px`;
-        }
+            if (!activeButtons.has(submitBtn)) {
+                activeButtons.set(submitBtn, submitBtn.innerHTML);
+            }
 
-        submitBtn.classList.add('is-loading');
-        submitBtn.setAttribute('aria-busy', 'true');
+            const originalWidth = submitBtn.getBoundingClientRect().width;
+            if (originalWidth > 0) {
+                submitBtn.style.minWidth = `${originalWidth}px`;
+            }
 
-        requestAnimationFrame(() => {
+            submitBtn.classList.add('is-loading');
+            submitBtn.setAttribute('aria-busy', 'true');
             submitBtn.disabled = true;
             submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Memproses...`;
-        });
+
+            // Safety auto-restore in case a POST responds with a download or no navigation
+            setTimeout(() => restoreButton(submitBtn), 12000);
+        }, 0);
     });
 
     window.addEventListener('pageshow', () => {
-        document.querySelectorAll('button.is-loading').forEach((btn) => {
-            btn.classList.remove('is-loading');
-            btn.removeAttribute('aria-busy');
-            btn.disabled = false;
-            btn.style.minWidth = '';
-            if (activeButtons.has(btn)) {
-                btn.innerHTML = activeButtons.get(btn);
-            }
-        });
+        document.querySelectorAll('button.is-loading').forEach(restoreButton);
     });
 };
 
