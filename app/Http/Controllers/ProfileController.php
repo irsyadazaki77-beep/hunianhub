@@ -84,11 +84,13 @@ class ProfileController extends Controller
 
             if (! $isComplete) {
                 $payload['status_lapor_rt'] = 'belum_lapor';
+                $payload['penyerahan_rt_id'] = null;
                 if ($user->status_lapor_rt === 'tercatat_rt') {
                     $message = 'Profil diperbarui. Karena NIK/Asal Daerah dikosongkan, status lapor RT/RW direset ke Belum Lapor.';
                 }
             } elseif ($identityChanged || $user->status_lapor_rt === 'belum_lapor') {
                 $payload['status_lapor_rt'] = 'menunggu_verifikasi';
+                $payload['penyerahan_rt_id'] = null;
                 if ($user->status_lapor_rt === 'tercatat_rt') {
                     $message = 'Profil diperbarui. Karena data NIK/Asal Daerah berubah, status kembali ke Menunggu Verifikasi RT/RW.';
                 }

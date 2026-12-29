@@ -24,6 +24,7 @@ use Illuminate\Notifications\Notifiable;
     'tanggal_masuk',
     'estimasi_selesai',
     'status_lapor_rt',
+    'penyerahan_rt_id',
     'role',
     'password',
 ])]
@@ -53,6 +54,11 @@ class User extends Authenticatable
         return $this->hasMany(RiwayatHunian::class)->latest('tanggal_masuk');
     }
 
+    public function penyerahanRt(): BelongsTo
+    {
+        return $this->belongsTo(PenyerahanRt::class, 'penyerahan_rt_id');
+    }
+
     public function isOverdueLaporRt(): bool
     {
         if ($this->role !== 'penghuni' || $this->status_lapor_rt !== 'belum_lapor') {
@@ -62,6 +68,33 @@ class User extends Authenticatable
         $startDate = $this->tanggal_masuk ?? $this->created_at;
 
         return $startDate !== null && $startDate->copy()->addHours(24)->isPast();
+    }
+
+    public function sisaHariTinggal(): ?int
+    {
+        if ($this->role !== 'penghuni' || ! $this->estimasi_selesai) {
+            return null;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($this->estimasi_selesai->copy()->startOfDay(), false);
+    }
+
+    public function masaTinggalStatus(): ?string
+    {
+        $sisa = $this->sisaHariTinggal();
+        if ($sisa === null) {
+            return null;
+        }
+
+        if ($sisa < 0) {
+            return 'lewat';
+        }
+
+        if ($sisa <= 14) {
+            return 'segera';
+        }
+
+        return null;
     }
 
     protected function casts(): array

@@ -284,4 +284,111 @@ class AuthAndUnitTest extends TestCase
         ])->assertSessionHas('status')
             ->assertSessionHasNoErrors();
     }
+
+    public function test_admin_can_record_batch_penyerahan_rt_and_penghuni_sees_timeline_and_pdf(): void
+    {
+        $admin = $this->createAdmin();
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar R-01']);
+        $penghuni = $this->createPenghuni([
+            'unit_id' => $unit->id,
+            'nik' => '3578010101010099',
+            'asal_daerah' => 'Surabaya',
+            'status_penghuni' => 'mahasiswa',
+            'status_lapor_rt' => 'tercatat_rt',
+        ]);
+        $belum = $this->createPenghuni([
+            'status_lapor_rt' => 'belum_lapor',
+            'asal_daerah' => 'Malang',
+        ]);
+
+        // Penghuni belum tercatat tidak bisa unduh surat bukti
+        $this->actingAs($belum)
+            ->get(route('penghuni.surat-lapor'))
+            ->assertRedirect();
+
+        // Admin mencatat batch penyerahan RT/RW
+        $this->actingAs($admin)
+            ->post(route('admin.penghuni.penyerahan.store'), [
+                'tanggal_setor' => '2026-12-29',
+                'tujuan_rt' => 'RT 04 / RW 02',
+                'catatan' => 'Diserahkan langsung ke pengurus RT.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $penghuni->refresh();
+        $this->assertNotNull($penghuni->penyerahan_rt_id);
+        $this->assertEquals('RT04/2026/12/001', $penghuni->penyerahanRt->nomor_surat);
+        $this->assertNull($belum->fresh()->penyerahan_rt_id);
+
+        // Batch kosong lagi harus memberi peringatan
+        $this->actingAs($admin)
+            ->post(route('admin.penghuni.penyerahan.store'), [
+                'tanggal_setor' => '2026-12-29',
+                'tujuan_rt' => 'RT 04 / RW 02',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('warning');
+
+        // Dashboard penghuni menampilkan nomor surat batch & tombol unduh bukti PDF
+        $this->actingAs($penghuni)
+            ->get(route('penghuni.dashboard'))
+            ->assertOk()
+            ->assertSee('RT04/2026/12/001')
+            ->assertSee('Unduh Bukti PDF');
+
+        // Penghuni tercatat bisa mengunduh surat bukti lapor PDF sendiri
+        $this->actingAs($penghuni)
+            ->get(route('penghuni.surat-lapor'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        // Batal verifikasi melepas tautan batch penyerahan
+        $this->actingAs($admin)
+            ->patch(route('admin.penghuni.batal-verifikasi', $penghuni))
+            ->assertRedirect();
+
+        $this->assertNull($penghuni->fresh()->penyerahan_rt_id);
+    }
+
+    public function test_masa_tinggal_status_helper_and_admin_demografi(): void
+    {
+        $admin = $this->createAdmin();
+        $lewat = $this->createPenghuni([
+            'name' => 'Penghuni Lewat',
+            'estimasi_selesai' => now()->subDays(3)->toDateString(),
+            'status_penghuni' => 'mahasiswa',
+            'asal_daerah' => 'Surabaya',
+        ]);
+        $segera = $this->createPenghuni([
+            'name' => 'Penghuni Segera',
+            'estimasi_selesai' => now()->addDays(7)->toDateString(),
+            'status_penghuni' => 'pekerja',
+            'asal_daerah' => 'Surabaya',
+        ]);
+        $normal = $this->createPenghuni([
+            'name' => 'Penghuni Normal',
+            'estimasi_selesai' => now()->addDays(60)->toDateString(),
+            'status_penghuni' => 'mahasiswa',
+            'asal_daerah' => 'Malang',
+        ]);
+
+        $this->assertSame('lewat', $lewat->masaTinggalStatus());
+        $this->assertSame('segera', $segera->masaTinggalStatus());
+        $this->assertNull($normal->masaTinggalStatus());
+
+        $this->actingAs($admin)
+            ->get(route('admin.penghuni.index'))
+            ->assertOk()
+            ->assertSee('Top 3 Asal Daerah')
+            ->assertSee('Komposisi Penghuni')
+            ->assertSee('Lewat Estimasi')
+            ->assertSee('Segera Berakhir');
+
+        $this->actingAs($admin)
+            ->get(route('admin.penghuni.index', ['masa_tinggal' => 'lewat']))
+            ->assertOk()
+            ->assertSee('Penghuni Lewat')
+            ->assertDontSee('Penghuni Normal');
+    }
 }

@@ -4,34 +4,100 @@
 @section('page_title', 'Dashboard Saya')
 
 @section('content')
-@if (Auth::user()->status_lapor_rt !== 'tercatat_rt')
-    <div class="saas-card p-3 p-md-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-left: 4px solid #b8f35b !important;">
-        <div class="d-flex align-items-center gap-3">
-            <span class="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background-color: #ece8ff; color: #4c1d95;">
-                <i class="bi bi-person-vcard fs-5"></i>
+@php
+    $currentUser = $user ?? Auth::user();
+    $stepDisetor = in_array($currentUser->status_lapor_rt, ['menunggu_verifikasi', 'tercatat_rt'], true);
+    $stepDiverifikasi = $currentUser->status_lapor_rt === 'tercatat_rt';
+    $stepDiserahkan = $stepDiverifikasi && $currentUser->penyerahanRt !== null;
+    $stepBukti = $stepDiverifikasi;
+    $completedSteps = ($stepDisetor ? 1 : 0) + ($stepDiverifikasi ? 1 : 0) + ($stepDiserahkan ? 1 : 0) + ($stepBukti ? 1 : 0);
+@endphp
+
+<!-- Prioritas 1: Timeline Status Lapor Diri RT/RW 4 Tahap -->
+<div class="saas-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-0"><i class="bi bi-person-vcard me-1"></i>Status Lapor Diri Penduduk Nonpermanen (Permendagri 74/2022)</h6>
+            <div class="text-muted small">Jejak transparan data Anda mulai dari pengisian hingga penyerahan resmi ke RT/RW.</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="status-pill {{ $stepBukti ? 'status-pill-success' : ($stepDisetor ? 'status-pill-info' : 'status-pill-warning') }}">
+                <span class="dot"></span>{{ $completedSteps }}/4 Tahap
             </span>
-            <div>
-                <div class="fw-bold small">
-                    @if (Auth::user()->status_lapor_rt === 'menunggu_verifikasi')
-                        Data Lapor Diri 1x24 Jam Menunggu Verifikasi RT/RW
-                    @else
-                        Lengkapi Data Lapor Diri Penduduk Nonpermanen (Permendagri 74/2022)
-                    @endif
+            @if ($stepBukti)
+                <a href="{{ route('penghuni.surat-lapor') }}" class="btn btn-lime btn-pill btn-sm px-3 fw-semibold">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Unduh Bukti PDF
+                </a>
+            @else
+                <a href="{{ route('profile.edit') }}" class="btn btn-primary btn-pill btn-sm px-3 fw-semibold">
+                    {{ $stepDisetor ? 'Lihat / Ubah Data' : 'Lengkapi di Profil' }}
+                </a>
+            @endif
+        </div>
+    </div>
+
+    <div class="row g-2 g-md-3">
+        <div class="col-6 col-lg-3">
+            <div class="p-3 rounded-4 h-100 border {{ $stepDisetor ? 'bg-light border-dark' : 'bg-white' }}">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0 {{ $stepDisetor ? 'bg-lime text-dark' : 'bg-light text-muted border' }}" style="width: 24px; height: 24px;">
+                        @if ($stepDisetor)<i class="bi bi-check-lg"></i>@else 1 @endif
+                    </span>
+                    <span class="fw-semibold small">Data Disetor</span>
                 </div>
-                <div class="text-muted small">
-                    @if (Auth::user()->status_lapor_rt === 'menunggu_verifikasi')
-                        Data NIK &amp; asal daerah Anda sedang diperiksa pengelola untuk laporan ke RT/RW.
+                <div class="text-muted" style="font-size: 0.72rem;">
+                    {{ $stepDisetor ? 'NIK & asal daerah lengkap.' : 'Isi NIK & asal daerah di Profil.' }}
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="p-3 rounded-4 h-100 border {{ $stepDiverifikasi ? 'bg-light border-dark' : 'bg-white' }}">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0 {{ $stepDiverifikasi ? 'bg-lime text-dark' : 'bg-light text-muted border' }}" style="width: 24px; height: 24px;">
+                        @if ($stepDiverifikasi)<i class="bi bi-check-lg"></i>@else 2 @endif
+                    </span>
+                    <span class="fw-semibold small">Diverifikasi Pengelola</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.72rem;">
+                    {{ $stepDiverifikasi ? 'Data telah diverifikasi pengelola.' : ($stepDisetor ? 'Menunggu pemeriksaan 1x24 jam.' : 'Menunggu data disetor.') }}
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="p-3 rounded-4 h-100 border {{ $stepDiserahkan ? 'bg-light border-dark' : 'bg-white' }}">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0 {{ $stepDiserahkan ? 'bg-lime text-dark' : 'bg-light text-muted border' }}" style="width: 24px; height: 24px;">
+                        @if ($stepDiserahkan)<i class="bi bi-check-lg"></i>@else 3 @endif
+                    </span>
+                    <span class="fw-semibold small">Diserahkan ke RT/RW</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.72rem;">
+                    @if ($stepDiserahkan)
+                        <span class="fw-semibold text-dark tabular-nums">{{ $currentUser->penyerahanRt->nomor_surat }}</span><br>
+                        Setor {{ $currentUser->penyerahanRt->tanggal_setor?->format('d/m/Y') }} &middot; {{ $currentUser->penyerahanRt->tujuan_rt }}
+                    @elseif ($stepDiverifikasi)
+                        Menunggu jadwal setor batch ke RT/RW.
                     @else
-                        Lengkapi NIK, asal daerah, dan kontak darurat di halaman Profil Saya untuk tertib lapor RT/RW.
+                        Menunggu tahap verifikasi selesai.
                     @endif
                 </div>
             </div>
         </div>
-        <a href="{{ route('profile.edit') }}" class="btn btn-primary btn-sm fw-semibold text-nowrap">
-            {{ Auth::user()->status_lapor_rt === 'menunggu_verifikasi' ? 'Lihat / Ubah Data di Profil' : 'Lengkapi di Profil' }}
-        </a>
+        <div class="col-6 col-lg-3">
+            <div class="p-3 rounded-4 h-100 border {{ $stepBukti ? 'bg-light border-dark' : 'bg-white' }}">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0 {{ $stepBukti ? 'bg-lime text-dark' : 'bg-light text-muted border' }}" style="width: 24px; height: 24px;">
+                        @if ($stepBukti)<i class="bi bi-check-lg"></i>@else 4 @endif
+                    </span>
+                    <span class="fw-semibold small">Surat Bukti Terbit</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.72rem;">
+                    {{ $stepBukti ? 'Bukti lapor diri PDF siap diunduh.' : 'Tersedia setelah diverifikasi.' }}
+                </div>
+            </div>
+        </div>
     </div>
-@endif
+</div>
 
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">

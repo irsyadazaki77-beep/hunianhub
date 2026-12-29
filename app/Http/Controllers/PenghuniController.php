@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\PendudukNonpermanenExport;
+use App\Models\PenyerahanRt;
 use App\Models\RiwayatHunian;
 use App\Models\Unit;
 use App\Models\User;
@@ -23,25 +24,152 @@ class PenghuniController extends Controller
     {
         $status = $request->string('status_lapor_rt')->toString();
         $search = $request->string('q')->trim()->toString();
+        $masaTinggal = $request->string('masa_tinggal')->toString();
 
         $penghunis = $this->filteredQuery($status, $search)->get();
+
+        if (in_array($masaTinggal, ['segera', 'lewat'], true)) {
+            $penghunis = $penghunis
+                ->filter(fn (User $u) => $u->masaTinggalStatus() === $masaTinggal)
+                ->values();
+        }
+
         $availableUnits = Unit::where('status', 'kosong')->orderBy('nama_unit')->get();
-        $allPenghuniBase = User::where('role', 'penghuni');
+        $allPenghunis = User::where('role', 'penghuni')->get();
 
         $summary = [
-            'total' => (clone $allPenghuniBase)->count(),
-            'tercatat' => (clone $allPenghuniBase)->where('status_lapor_rt', 'tercatat_rt')->count(),
-            'menunggu' => (clone $allPenghuniBase)->where('status_lapor_rt', 'menunggu_verifikasi')->count(),
-            'belum' => (clone $allPenghuniBase)->where('status_lapor_rt', 'belum_lapor')->count(),
+            'total' => $allPenghunis->count(),
+            'tercatat' => $allPenghunis->where('status_lapor_rt', 'tercatat_rt')->count(),
+            'menunggu' => $allPenghunis->where('status_lapor_rt', 'menunggu_verifikasi')->count(),
+            'belum' => $allPenghunis->where('status_lapor_rt', 'belum_lapor')->count(),
         ];
 
-        $overdueCount = (clone $allPenghuniBase)
-            ->where('status_lapor_rt', 'belum_lapor')
-            ->get()
+        $overdueCount = $allPenghunis
             ->filter(fn (User $u) => $u->isOverdueLaporRt())
             ->count();
 
-        return view('admin.penghuni.index', compact('penghunis', 'summary', 'status', 'search', 'availableUnits', 'overdueCount'));
+        $masaTinggalCounts = [
+            'segera' => $allPenghunis->filter(fn (User $u) => $u->masaTinggalStatus() === 'segera')->count(),
+            'lewat' => $allPenghunis->filter(fn (User $u) => $u->masaTinggalStatus() === 'lewat')->count(),
+        ];
+
+        $siapSetorCount = $allPenghunis
+            ->filter(fn (User $u) => $u->status_lapor_rt === 'tercatat_rt' && is_null($u->penyerahan_rt_id))
+            ->count();
+
+        $riwayatPenyerahan = PenyerahanRt::with('creator')
+            ->latest('tanggal_setor')
+            ->latest('id')
+            ->take(5)
+            ->get();
+
+        // Prioritas 3: Mini Dashboard Demografi Nonpermanen (untuk RT/RW & SDG 11)
+        $patuhCount = $allPenghunis->filter(fn (User $u) => ! $u->isOverdueLaporRt())->count();
+        $kepatuhanPct = $summary['total'] > 0 ? (int) round(($patuhCount / $summary['total']) * 100) : 100;
+
+        $komposisi = [
+            'mahasiswa' => 0,
+            'pekerja' => 0,
+            'lainnya' => 0,
+        ];
+        foreach ($allPenghunis as $u) {
+            $key = strtolower(trim((string) $u->status_penghuni));
+            if ($key === 'mahasiswa') {
+                $komposisi['mahasiswa']++;
+            } elseif ($key === 'pekerja') {
+                $komposisi['pekerja']++;
+            } else {
+                $komposisi['lainnya']++;
+            }
+        }
+
+        $topAsal = $allPenghunis
+            ->filter(fn (User $u) => filled($u->asal_daerah))
+            ->groupBy(fn (User $u) => trim((string) $u->asal_daerah))
+            ->map(fn ($group, $asal) => ['asal' => $asal, 'total' => $group->count()])
+            ->sortByDesc('total')
+            ->take(3)
+            ->values();
+
+        $demografi = [
+            'kepatuhan_pct' => $kepatuhanPct,
+            'patuh_count' => $patuhCount,
+            'komposisi' => $komposisi,
+            'top_asal' => $topAsal,
+        ];
+
+        return view('admin.penghuni.index', compact(
+            'penghunis',
+            'summary',
+            'status',
+            'search',
+            'masaTinggal',
+            'masaTinggalCounts',
+            'availableUnits',
+            'overdueCount',
+            'siapSetorCount',
+            'riwayatPenyerahan',
+            'demografi'
+        ));
+    }
+
+    public function catatPenyerahanRt(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal_setor' => ['required', 'date'],
+            'tujuan_rt' => ['required', 'string', 'max:100'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'tanggal_setor.required' => 'Tanggal penyerahan wajib diisi.',
+            'tujuan_rt.required' => 'Tujuan RT/RW wajib diisi.',
+        ]);
+
+        $batch = DB::transaction(function () use ($validated, $request) {
+            $readyUsers = User::where('role', 'penghuni')
+                ->where('status_lapor_rt', 'tercatat_rt')
+                ->whereNull('penyerahan_rt_id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($readyUsers->isEmpty()) {
+                return null;
+            }
+
+            $tgl = \Illuminate\Support\Carbon::parse($validated['tanggal_setor']);
+            $prefixCode = 'RT';
+            if (preg_match('/RT\s*0?(\d+)/i', $validated['tujuan_rt'], $matches)) {
+                $prefixCode = 'RT'.str_pad($matches[1], 2, '0', STR_PAD_LEFT);
+            }
+
+            $basePrefix = sprintf('%s/%s/%s/', $prefixCode, $tgl->format('Y'), $tgl->format('m'));
+            $countInMonth = PenyerahanRt::where('nomor_surat', 'like', $basePrefix.'%')->count() + 1;
+            $nomorSurat = $basePrefix.str_pad((string) $countInMonth, 3, '0', STR_PAD_LEFT);
+
+            while (PenyerahanRt::where('nomor_surat', $nomorSurat)->exists()) {
+                $countInMonth++;
+                $nomorSurat = $basePrefix.str_pad((string) $countInMonth, 3, '0', STR_PAD_LEFT);
+            }
+
+            $penyerahan = PenyerahanRt::create([
+                'nomor_surat' => $nomorSurat,
+                'tanggal_setor' => $validated['tanggal_setor'],
+                'tujuan_rt' => $validated['tujuan_rt'],
+                'jumlah_penghuni' => $readyUsers->count(),
+                'catatan' => $validated['catatan'] ?? null,
+                'created_by' => $request->user()?->id,
+            ]);
+
+            User::whereIn('id', $readyUsers->pluck('id'))
+                ->update(['penyerahan_rt_id' => $penyerahan->id]);
+
+            return $penyerahan;
+        });
+
+        if (! $batch) {
+            return back()->with('warning', 'Tidak ada penghuni berstatus Tercatat RT baru yang siap disetor ke RT/RW.');
+        }
+
+        return back()->with('success', "Penyerahan {$batch->jumlah_penghuni} data penghuni berhasil dicatat ({$batch->nomor_surat}).");
     }
 
     public function verifikasiRt(User $user): RedirectResponse
@@ -65,7 +193,10 @@ class PenghuniController extends Controller
             ? 'menunggu_verifikasi'
             : 'belum_lapor';
 
-        $user->update(['status_lapor_rt' => $newStatus]);
+        $user->update([
+            'status_lapor_rt' => $newStatus,
+            'penyerahan_rt_id' => null,
+        ]);
 
         return back()->with('success', "Status verifikasi RT/RW {$user->name} berhasil dibatalkan.");
     }
@@ -197,7 +328,26 @@ class PenghuniController extends Controller
             return back()->with('error', "Surat bukti lapor diri hanya dapat dicetak untuk penghuni yang sudah tercatat di RT/RW.");
         }
 
-        $user->load('unit');
+        $user->load(['unit', 'penyerahanRt']);
+
+        $pdf = Pdf::loadView('admin.penghuni.surat_lapor_pdf', compact('user'))
+            ->setPaper('a4', 'portrait');
+
+        $slug = \Illuminate\Support\Str::slug($user->name) ?: 'penghuni-'.$user->id;
+
+        return $pdf->download("bukti-lapor-rt-{$slug}.pdf");
+    }
+
+    public function cetakSuratLaporSaya(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        abort_if(! $user || $user->role !== 'penghuni', 403);
+
+        if ($user->status_lapor_rt !== 'tercatat_rt') {
+            return back()->with('warning', 'Surat bukti lapor diri baru tersedia setelah data Anda diverifikasi pengelola.');
+        }
+
+        $user->load(['unit', 'penyerahanRt']);
 
         $pdf = Pdf::loadView('admin.penghuni.surat_lapor_pdf', compact('user'))
             ->setPaper('a4', 'portrait');
@@ -285,7 +435,7 @@ class PenghuniController extends Controller
 
     private function filteredQuery(string $status, string $search)
     {
-        return User::with(['unit', 'riwayatHunians.unit'])
+        return User::with(['unit', 'riwayatHunians.unit', 'penyerahanRt'])
             ->where('role', 'penghuni')
             ->when(
                 in_array($status, ['tercatat_rt', 'menunggu_verifikasi', 'belum_lapor'], true),

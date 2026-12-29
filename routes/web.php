@@ -92,6 +92,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/penghuni/{user}/batal-verifikasi-rt', [PenghuniController::class, 'batalVerifikasiRt'])->name('admin.penghuni.batal-verifikasi');
         Route::patch('/penghuni/{user}/unit', [PenghuniController::class, 'assignUnit'])->name('admin.penghuni.assign-unit');
         Route::patch('/penghuni/{user}/checkout', [PenghuniController::class, 'checkout'])->name('admin.penghuni.checkout');
+        Route::post('/penghuni/penyerahan-rt', [PenghuniController::class, 'catatPenyerahanRt'])->name('admin.penghuni.penyerahan.store');
         Route::get('/penghuni/rekap-pdf', [PenghuniController::class, 'cetakRekapPdf'])->name('admin.penghuni.pdf');
         Route::get('/penghuni/export-excel', [PenghuniController::class, 'exportExcel'])->name('admin.penghuni.excel');
         Route::get('/penghuni/export-csv', [PenghuniController::class, 'exportCsv'])->name('admin.penghuni.csv');
@@ -100,7 +101,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:penghuni')->prefix('penghuni')->group(function () {
         Route::get('/dashboard', function () {
-            $user = auth()->user();
+            $user = auth()->user()->loadMissing('penyerahanRt');
             $unit = $user->unit;
 
             $tiketBase = TiketLaporan::where('user_id', $user->id);
@@ -117,8 +118,10 @@ Route::middleware('auth')->group(function () {
             $recentTikets = (clone $tiketBase)->latest()->take(5)->get();
             $recentTagihans = (clone $tagihanBase)->latest()->take(5)->get();
 
-            return view('penghuni.dashboard', compact('unit', 'stats', 'recentTikets', 'recentTagihans'));
+            return view('penghuni.dashboard', compact('user', 'unit', 'stats', 'recentTikets', 'recentTagihans'));
         })->name('penghuni.dashboard');
+
+        Route::get('/surat-lapor', [PenghuniController::class, 'cetakSuratLaporSaya'])->name('penghuni.surat-lapor');
     });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

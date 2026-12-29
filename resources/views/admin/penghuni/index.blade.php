@@ -64,10 +64,10 @@
     </div>
 @endif
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-3">
     <div class="col-6 col-xl-3">
         <a href="{{ route('admin.penghuni.index') }}" class="text-decoration-none text-reset">
-            <div class="saas-card p-3 h-100 {{ $status === '' ? 'border-dark' : '' }}">
+            <div class="saas-card p-3 h-100 {{ $status === '' && empty($masaTinggal) ? 'border-dark' : '' }}">
                 <div class="text-muted small mb-1">Total Penghuni</div>
                 <div class="fs-3 fw-bold tabular-nums">{{ $summary['total'] }}</div>
             </div>
@@ -99,6 +99,116 @@
     </div>
 </div>
 
+<!-- Prioritas 3: Mini Dashboard Demografi Nonpermanen (untuk RT/RW & SDG 11) -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="bento-lime-card p-3 h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="bento-chip"><span class="dot"></span>Kepatuhan 1&times;24 Jam</span>
+                <span class="fw-bold fs-4 tabular-nums">{{ $demografi['kepatuhan_pct'] }}%</span>
+            </div>
+            <div class="progress mb-2" style="height: 8px; background-color: rgba(17,17,17,0.12); border-radius: 999px;">
+                <div class="progress-bar" style="width: {{ $demografi['kepatuhan_pct'] }}%; background-color: #111111;"></div>
+            </div>
+            <div class="small fw-medium" style="color: #27272a;">
+                {{ $demografi['patuh_count'] }}/{{ $summary['total'] }} penghuni patuh batas lapor diri
+                @if (($masaTinggalCounts['segera'] ?? 0) + ($masaTinggalCounts['lewat'] ?? 0) > 0)
+                    &middot; <a href="{{ route('admin.penghuni.index', ['masa_tinggal' => ($masaTinggalCounts['lewat'] ?? 0) > 0 ? 'lewat' : 'segera']) }}" class="text-dark fw-semibold">
+                        {{ ($masaTinggalCounts['segera'] ?? 0) + ($masaTinggalCounts['lewat'] ?? 0) }} habis/mendekati estimasi
+                    </a>
+                @endif
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="saas-card p-3 h-100">
+            <div class="text-muted small fw-medium mb-2"><i class="bi bi-people me-1"></i>Komposisi Penghuni</div>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="status-pill status-pill-info">
+                    <span class="dot"></span>Mahasiswa: <strong class="tabular-nums">{{ $demografi['komposisi']['mahasiswa'] }}</strong>
+                </span>
+                <span class="status-pill status-pill-success">
+                    <span class="dot"></span>Pekerja: <strong class="tabular-nums">{{ $demografi['komposisi']['pekerja'] }}</strong>
+                </span>
+                <span class="status-pill status-pill-warning">
+                    <span class="dot"></span>Lainnya: <strong class="tabular-nums">{{ $demografi['komposisi']['lainnya'] }}</strong>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="saas-card p-3 h-100">
+            <div class="text-muted small fw-medium mb-2"><i class="bi bi-geo-alt me-1"></i>Top 3 Asal Daerah</div>
+            @if ($demografi['top_asal']->isEmpty())
+                <div class="text-muted small fst-italic">Belum ada data asal daerah.</div>
+            @else
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach ($demografi['top_asal'] as $idx => $item)
+                        <span class="badge bg-light text-dark border rounded-pill px-2 py-1 fw-medium">
+                            #{{ $idx + 1 }} {{ $item['asal'] }} <strong class="ms-1 tabular-nums">({{ $item['total'] }})</strong>
+                        </span>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+<!-- Prioritas 1: Panel Ringkas Penyerahan Data ke RT/RW -->
+<div class="saas-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h6 class="fw-bold mb-0"><i class="bi bi-send-check me-1"></i>Log Penyerahan Data ke RT/RW (Batch Setor)</h6>
+            <div class="text-muted small">
+                @if ($siapSetorCount > 0)
+                    Ada <strong>{{ $siapSetorCount }} penghuni</strong> berstatus <em>Tercatat RT</em> yang belum masuk batch surat pengantar RT/RW.
+                @else
+                    Semua penghuni yang sudah diverifikasi telah masuk dalam batch penyerahan RT/RW.
+                @endif
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-pill btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#batchSetorModal" @disabled($siapSetorCount === 0)>
+            <i class="bi bi-journal-plus me-1"></i>Catat Penyerahan ke RT/RW
+            @if ($siapSetorCount > 0)
+                <span class="badge bg-lime rounded-pill ms-1">{{ $siapSetorCount }}</span>
+            @endif
+        </button>
+    </div>
+
+    @if ($riwayatPenyerahan->isEmpty())
+        <div class="small text-muted bg-light rounded-3 px-3 py-2 border">
+            Belum ada batch penyerahan tercatat. Verifikasi penghuni terlebih dahulu lalu klik <strong>Catat Penyerahan ke RT/RW</strong> untuk menerbitkan nomor surat pengantar.
+        </div>
+    @else
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead class="table-light text-muted text-uppercase">
+                    <tr>
+                        <th>No. Surat</th>
+                        <th>Tanggal Setor</th>
+                        <th>Tujuan</th>
+                        <th>Jumlah</th>
+                        <th>Catatan</th>
+                        <th>Dicatat Oleh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($riwayatPenyerahan as $batch)
+                        <tr>
+                            <td class="fw-semibold tabular-nums text-nowrap">{{ $batch->nomor_surat }}</td>
+                            <td class="text-nowrap">{{ $batch->tanggal_setor?->format('d/m/Y') }}</td>
+                            <td>{{ $batch->tujuan_rt }}</td>
+                            <td><span class="status-pill status-pill-success"><span class="dot"></span>{{ $batch->jumlah_penghuni }} penghuni</span></td>
+                            <td class="text-muted">{{ $batch->catatan ?? '-' }}</td>
+                            <td class="text-muted text-nowrap">{{ $batch->creator->name ?? '-' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</div>
+
 <div class="saas-card">
     <div class="px-4 py-3 border-bottom">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
@@ -115,8 +225,13 @@
                         <option value="menunggu_verifikasi" @selected($status === 'menunggu_verifikasi')>Menunggu Verifikasi</option>
                         <option value="belum_lapor" @selected($status === 'belum_lapor')>Belum Lapor</option>
                     </select>
+                    <select name="masa_tinggal" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">Semua Masa Tinggal</option>
+                        <option value="segera" @selected(($masaTinggal ?? '') === 'segera')>Segera Berakhir (H-14)</option>
+                        <option value="lewat" @selected(($masaTinggal ?? '') === 'lewat')>Lewat Estimasi</option>
+                    </select>
                     <button type="submit" class="btn btn-light border btn-sm">Filter</button>
-                    @if ($status || ($search ?? ''))
+                    @if ($status || ($search ?? '') || ($masaTinggal ?? ''))
                         <a href="{{ route('admin.penghuni.index') }}" class="btn btn-light border btn-sm text-muted">Reset</a>
                     @endif
                 </form>
@@ -160,7 +275,20 @@
             </thead>
             <tbody>
                 @forelse ($penghunis as $p)
-                    @php $waUrl = $formatWaUrl($p->no_hp); @endphp
+                    @php
+                        $waUrl = $formatWaUrl($p->no_hp);
+                        $masaStatus = $p->masaTinggalStatus();
+                        $sisaHari = $p->sisaHariTinggal();
+                        $waReminderText = null;
+                        if ($waUrl && $masaStatus) {
+                            $unitLabel = $p->unit->nama_unit ?? 'unit hunian';
+                            $tglLabel = $p->estimasi_selesai?->format('d/m/Y') ?? '-';
+                            $pesan = $masaStatus === 'lewat'
+                                ? "Halo {$p->name}, estimasi masa tinggal Anda di {$unitLabel} tercatat sampai {$tglLabel}. Mohon konfirmasi apakah diperpanjang atau sudah pindah keluar agar pendataan RT/RW kami tetap akurat. Terima kasih."
+                                : "Halo {$p->name}, mengingatkan estimasi masa tinggal Anda di {$unitLabel} akan berakhir pada {$tglLabel} (H-{$sisaHari}). Mohon konfirmasi rencana perpanjangan atau jadwal pindah keluar untuk pembaruan data RT/RW. Terima kasih.";
+                            $waReminderText = $waUrl.'?text='.rawurlencode($pesan);
+                        }
+                    @endphp
                     <tr>
                         <td class="ps-4">
                             <div class="fw-semibold">{{ $p->name }}</div>
@@ -189,6 +317,29 @@
                                     · s.d. {{ $p->estimasi_selesai->format('d/m/Y') }}
                                 @endif
                             </div>
+                            @if ($masaStatus === 'lewat')
+                                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                    <span class="status-pill status-pill-danger" style="font-size: 0.66rem; padding: 0.14rem 0.55rem;">
+                                        <span class="dot"></span>Lewat Estimasi
+                                    </span>
+                                    @if ($waReminderText)
+                                        <a href="{{ $waReminderText }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.66rem;" title="Kirim pengingat perpanjangan / pindah keluar via WA">
+                                            <i class="bi bi-whatsapp"></i> Reminder
+                                        </a>
+                                    @endif
+                                </div>
+                            @elseif ($masaStatus === 'segera')
+                                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                    <span class="status-pill status-pill-warning" style="font-size: 0.66rem; padding: 0.14rem 0.55rem;">
+                                        <span class="dot"></span>{{ $sisaHari === 0 ? 'Hari Ini' : 'H-'.$sisaHari }} · Segera Berakhir
+                                    </span>
+                                    @if ($waReminderText)
+                                        <a href="{{ $waReminderText }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.66rem;" title="Kirim pengingat perpanjangan / pindah keluar via WA">
+                                            <i class="bi bi-whatsapp"></i> Reminder
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </td>
                         <td class="small">
                             <div class="tabular-nums fw-medium" title="NIK disamarkan di daftar utama">{{ $maskNik($p->nik) }}</div>
@@ -204,6 +355,15 @@
                         <td class="text-nowrap">
                             @if ($p->status_lapor_rt === 'tercatat_rt')
                                 <span class="status-pill status-pill-success"><span class="dot"></span>Tercatat RT</span>
+                                @if ($p->penyerahanRt)
+                                    <div class="text-muted fw-medium mt-1 tabular-nums" style="font-size: 0.68rem;">
+                                        <i class="bi bi-send-check me-1"></i>{{ $p->penyerahanRt->nomor_surat }}
+                                    </div>
+                                @else
+                                    <div class="text-status-info fw-medium mt-1" style="font-size: 0.68rem;">
+                                        <i class="bi bi-clock me-1"></i>Siap disetor
+                                    </div>
+                                @endif
                             @elseif ($p->status_lapor_rt === 'menunggu_verifikasi')
                                 <span class="status-pill status-pill-info"><span class="dot"></span>Verifikasi</span>
                             @else
@@ -264,6 +424,42 @@
         </table>
     </div>
 </div>
+</div>
+
+<!-- Modal Catat Penyerahan ke RT/RW -->
+<div class="modal fade" id="batchSetorModal" tabindex="-1" aria-labelledby="batchSetorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ route('admin.penghuni.penyerahan.store') }}" method="POST" class="modal-content bg-white shadow">
+            @csrf
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="batchSetorModalLabel">Catat Penyerahan ke RT/RW</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border small mb-3">
+                    Sebanyak <strong>{{ $siapSetorCount }} penghuni</strong> berstatus <em>Tercatat RT</em> yang belum masuk batch akan otomatis ditautkan dengan nomor surat pengantar baru (format <code>RT04/YYYY/MM/NNN</code>).
+                </div>
+                <div class="mb-3">
+                    <label for="tanggal_setor" class="form-label small fw-semibold">Tanggal Penyerahan <span class="text-danger">*</span></label>
+                    <input type="date" id="tanggal_setor" name="tanggal_setor" class="form-control" value="{{ now()->toDateString() }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="tujuan_rt" class="form-label small fw-semibold">Tujuan RT/RW <span class="text-danger">*</span></label>
+                    <input type="text" id="tujuan_rt" name="tujuan_rt" class="form-control" value="RT 04 / RW 02" placeholder="Contoh: RT 04 / RW 02" required>
+                </div>
+                <div class="mb-0">
+                    <label for="catatan_setor" class="form-label small fw-semibold">Catatan (Opsional)</label>
+                    <textarea id="catatan_setor" name="catatan" class="form-control" rows="2" placeholder="Contoh: Diserahkan langsung ke Sekretaris RT beserta rekap PDF"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary fw-semibold" @disabled($siapSetorCount === 0)>
+                    <i class="bi bi-send-check me-1"></i>Simpan Batch Penyerahan
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Detail & Assign/Move Unit Modals (outside table) -->

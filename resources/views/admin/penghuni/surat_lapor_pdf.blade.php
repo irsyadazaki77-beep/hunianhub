@@ -158,6 +158,11 @@
         <strong>Status Lapor Diri RT/RW:</strong>
         {{ strtoupper(str_replace('_', ' ', $user->status_lapor_rt)) }}
         — Diverifikasi dalam sistem HunianHub pada {{ now()->format('d/m/Y H:i') }} WIB.
+        @if ($user->penyerahanRt)
+            <br><strong>Batch Penyerahan ke {{ $user->penyerahanRt->tujuan_rt }}:</strong>
+            No. {{ $user->penyerahanRt->nomor_surat }}
+            (Tanggal setor: {{ $user->penyerahanRt->tanggal_setor?->format('d/m/Y') }})
+        @endif
     </div>
 
     <p>
