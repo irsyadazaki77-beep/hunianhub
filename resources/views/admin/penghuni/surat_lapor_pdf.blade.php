@@ -188,6 +188,25 @@
         </tr>
     </table>
 
+    @if (! empty($qrUrl))
+        <table style="width: 100%; border: 1px solid #e6e6e2; border-radius: 6px; padding: 8px; margin: 16px 0; background-color: #f6f6f3;">
+            <tr>
+                @if (! empty($qrDataUri))
+                    <td style="width: 82px; vertical-align: middle; text-align: center; padding: 4px;">
+                        <img src="{{ $qrDataUri }}" alt="QR Verifikasi" style="width: 72px; height: 72px;">
+                    </td>
+                @endif
+                <td style="vertical-align: middle; padding: 4px 8px; font-size: 9.5px; color: #374151;">
+                    <strong style="color: #111111; font-size: 10px;">VERIFIKASI KEASLIAN DOKUMEN (QR)</strong><br>
+                    Pindai QR code atau buka tautan berikut untuk memverifikasi status aktif/check-out &amp; batch setor RT/RW
+                    (tanpa menampilkan NIK penuh atau foto KTP):<br>
+                    <span style="color: #111111; font-weight: bold;">Kode: {{ $shortCode ?? '-' }}</span><br>
+                    <span style="font-size: 8.5px; color: #4b5563; word-break: break-all;">{{ $qrUrl }}</span>
+                </td>
+            </tr>
+        </table>
+    @endif
+
     <div class="footer-note">
         Dokumen ini dihasilkan secara otomatis oleh aplikasi web HunianHub — {{ url('/') }}.
     </div>

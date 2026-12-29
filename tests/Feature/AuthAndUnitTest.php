@@ -391,4 +391,46 @@ class AuthAndUnitTest extends TestCase
             ->assertSee('Penghuni Lewat')
             ->assertDontSee('Penghuni Normal');
     }
+
+    public function test_public_qr_verification_page_hides_sensitive_data_and_rejects_invalid_code(): void
+    {
+        $unit = Unit::factory()->terisi()->create(['nama_unit' => 'Kamar Q-07']);
+        $penghuni = $this->createPenghuni([
+            'name' => 'Raka Pratama',
+            'email' => 'raka.rahasia@hunianhub.test',
+            'no_hp' => '081234567899',
+            'nik' => '3578999988887777',
+            'asal_daerah' => 'Bandung',
+            'status_penghuni' => 'mahasiswa',
+            'unit_id' => $unit->id,
+            'status_lapor_rt' => 'tercatat_rt',
+            'foto_ktp_path' => 'ktp/rahasia.jpg',
+        ]);
+
+        // Pastikan kode dibuat saat mencetak bukti lapor PDF
+        $this->actingAs($penghuni)
+            ->get(route('penghuni.surat-lapor'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $kode = $penghuni->fresh()->kode_verifikasi_lapor;
+        $this->assertNotEmpty($kode);
+
+        // Akses publik tanpa login menampilkan status & menyembunyikan data sensitif
+        auth()->logout();
+        $this->get(route('lapor.verifikasi', $kode))
+            ->assertOk()
+            ->assertSee('Raka Pratama')
+            ->assertSee('Kamar Q-07')
+            ->assertSee('Bandung')
+            ->assertDontSee('3578999988887777')
+            ->assertDontSee('raka.rahasia@hunianhub.test')
+            ->assertDontSee('081234567899')
+            ->assertDontSee('ktp/rahasia.jpg');
+
+        // Kode tidak valid mengembalikan 404
+        $this->get(route('lapor.verifikasi', '00000000-0000-0000-0000-000000000000'))
+            ->assertNotFound()
+            ->assertSee('Kode Verifikasi Tidak Valid');
+    }
 }

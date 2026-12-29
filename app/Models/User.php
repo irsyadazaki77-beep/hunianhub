@@ -25,6 +25,7 @@ use Illuminate\Notifications\Notifiable;
     'estimasi_selesai',
     'status_lapor_rt',
     'penyerahan_rt_id',
+    'kode_verifikasi_lapor',
     'role',
     'password',
 ])]
@@ -57,6 +58,17 @@ class User extends Authenticatable
     public function penyerahanRt(): BelongsTo
     {
         return $this->belongsTo(PenyerahanRt::class, 'penyerahan_rt_id');
+    }
+
+    public function ensureKodeVerifikasiLapor(): string
+    {
+        if (blank($this->kode_verifikasi_lapor)) {
+            $this->forceFill([
+                'kode_verifikasi_lapor' => (string) \Illuminate\Support\Str::uuid(),
+            ])->saveQuietly();
+        }
+
+        return (string) $this->kode_verifikasi_lapor;
     }
 
     public function isOverdueLaporRt(): bool

@@ -12,6 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -328,14 +330,7 @@ class PenghuniController extends Controller
             return back()->with('error', "Surat bukti lapor diri hanya dapat dicetak untuk penghuni yang sudah tercatat di RT/RW.");
         }
 
-        $user->load(['unit', 'penyerahanRt']);
-
-        $pdf = Pdf::loadView('admin.penghuni.surat_lapor_pdf', compact('user'))
-            ->setPaper('a4', 'portrait');
-
-        $slug = \Illuminate\Support\Str::slug($user->name) ?: 'penghuni-'.$user->id;
-
-        return $pdf->download("bukti-lapor-rt-{$slug}.pdf");
+        return $this->buildSuratLaporPdf($user);
     }
 
     public function cetakSuratLaporSaya(Request $request): Response|RedirectResponse
@@ -347,14 +342,78 @@ class PenghuniController extends Controller
             return back()->with('warning', 'Surat bukti lapor diri baru tersedia setelah data Anda diverifikasi pengelola.');
         }
 
-        $user->load(['unit', 'penyerahanRt']);
+        return $this->buildSuratLaporPdf($user);
+    }
 
-        $pdf = Pdf::loadView('admin.penghuni.surat_lapor_pdf', compact('user'))
+    public function verifikasiPublik(string $kode): Response
+    {
+        $cleanKode = trim($kode);
+        $user = strlen($cleanKode) >= 16
+            ? User::with(['unit', 'penyerahanRt'])
+                ->where('role', 'penghuni')
+                ->where('kode_verifikasi_lapor', $cleanKode)
+                ->first()
+            : null;
+
+        if (! $user) {
+            return response()->view('public.verifikasi_lapor', [
+                'valid' => false,
+                'user' => null,
+            ], 404);
+        }
+
+        return response()->view('public.verifikasi_lapor', [
+            'valid' => true,
+            'user' => $user,
+        ]);
+    }
+
+    private function buildSuratLaporPdf(User $user): Response
+    {
+        $user->load(['unit', 'penyerahanRt']);
+        $kode = $user->ensureKodeVerifikasiLapor();
+        $qrUrl = route('lapor.verifikasi', $kode);
+        $shortCode = 'HH-'.strtoupper(substr($kode, 0, 8));
+        $qrDataUri = $this->fetchQrDataUri($qrUrl);
+
+        $pdf = Pdf::loadView('admin.penghuni.surat_lapor_pdf', compact('user', 'qrUrl', 'shortCode', 'qrDataUri'))
             ->setPaper('a4', 'portrait');
 
         $slug = \Illuminate\Support\Str::slug($user->name) ?: 'penghuni-'.$user->id;
 
         return $pdf->download("bukti-lapor-rt-{$slug}.pdf");
+    }
+
+    private function fetchQrDataUri(string $url): ?string
+    {
+        if (app()->environment('testing')) {
+            return null;
+        }
+
+        $cachePath = 'qr/'.sha1($url).'.png';
+
+        try {
+            if (Storage::disk('local')->exists($cachePath)) {
+                return 'data:image/png;base64,'.base64_encode(Storage::disk('local')->get($cachePath));
+            }
+
+            $response = Http::timeout(4)->get('https://api.qrserver.com/v1/create-qr-code/', [
+                'size' => '180x180',
+                'margin' => 1,
+                'data' => $url,
+            ]);
+
+            if ($response->successful() && str_starts_with((string) $response->header('Content-Type'), 'image/')) {
+                $png = $response->body();
+                Storage::disk('local')->put($cachePath, $png);
+
+                return 'data:image/png;base64,'.base64_encode($png);
+            }
+        } catch (\Throwable) {
+            // Fallback ke URL & kode verifikasi teks bila layanan QR sedang tidak terjangkau
+        }
+
+        return null;
     }
 
     public function exportExcel(Request $request): BinaryFileResponse
