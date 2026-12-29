@@ -43,7 +43,7 @@
      data-history='@json($terasHistory)'>
 
     <!-- Popup Panel -->
-    <div id="terasPanel" class="teras-panel shadow-lg d-none" role="dialog" aria-label="Teras Asisten HunianHub">
+    <div id="terasPanel" class="teras-panel shadow-lg" role="dialog" aria-label="Teras Asisten HunianHub" aria-hidden="true">
         <div class="teras-header d-flex align-items-center justify-content-between px-3 py-2">
             <div class="d-flex align-items-center gap-2">
                 <img src="{{ asset('images/teras-logo.svg') }}" alt="Logo Teras" width="32" height="32" class="rounded-circle flex-shrink-0" style="border: 1px solid rgba(255,255,255,0.2);">
@@ -108,11 +108,17 @@
         color: #111111;
         font-size: 0.85rem;
         box-shadow: 0 8px 24px rgba(17, 17, 17, 0.14) !important;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, box-shadow 0.2s ease;
     }
     .teras-fab:hover {
         background-color: #a7e642;
         border-color: #8cc92d;
         color: #111111;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(17, 17, 17, 0.18) !important;
+    }
+    .teras-fab:active {
+        transform: scale(0.96);
     }
     .teras-panel {
         width: 400px;
@@ -125,7 +131,56 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(14px) scale(0.95);
+        transform-origin: bottom right;
+        transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
     }
+    .teras-panel.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+    }
+    @keyframes terasBubbleIn {
+        from {
+            opacity: 0;
+            transform: translateY(6px) scale(0.98);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+    @keyframes terasDotWave {
+        0%, 60%, 100% {
+            transform: translateY(0);
+            opacity: 0.45;
+        }
+        30% {
+            transform: translateY(-4px);
+            opacity: 1;
+        }
+    }
+    .teras-typing-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 2px;
+        vertical-align: middle;
+    }
+    .teras-typing-dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: #6b6b66;
+        display: inline-block;
+        animation: terasDotWave 1.2s ease-in-out infinite;
+    }
+    .teras-typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .teras-typing-dots span:nth-child(3) { animation-delay: 0.32s; }
     .teras-header {
         background-color: #111111;
     }
@@ -136,6 +191,7 @@
         border-radius: 50%;
         background-color: #b8f35b;
         margin-right: 5px;
+        animation: hhDotPulse 2.2s ease-in-out infinite;
     }
     .teras-messages {
         flex: 1;
@@ -144,6 +200,7 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+        scroll-behavior: smooth;
     }
     .teras-bubble {
         max-width: 90%;
@@ -152,6 +209,7 @@
         font-size: 0.84rem;
         line-height: 1.48;
         word-wrap: break-word;
+        animation: terasBubbleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .teras-bubble-bot {
         align-self: flex-start;
@@ -700,24 +758,26 @@
     }
 
     const openPanel = () => {
-        panel.classList.remove('d-none');
+        panel.classList.add('is-open');
+        panel.setAttribute('aria-hidden', 'false');
         toggleBtn.setAttribute('aria-expanded', 'true');
         scrollBottom();
-        setTimeout(() => input.focus(), 50);
+        setTimeout(() => input.focus(), 140);
     };
 
     const closePanel = () => {
-        panel.classList.add('d-none');
+        panel.classList.remove('is-open');
+        panel.setAttribute('aria-hidden', 'true');
         toggleBtn.setAttribute('aria-expanded', 'false');
     };
 
     toggleBtn.addEventListener('click', () => {
-        if (panel.classList.contains('d-none')) openPanel();
+        if (!panel.classList.contains('is-open')) openPanel();
         else closePanel();
     });
     closeBtn.addEventListener('click', closePanel);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !panel.classList.contains('d-none')) {
+        if (e.key === 'Escape' && panel.classList.contains('is-open')) {
             closePanel();
         }
     });
@@ -733,8 +793,8 @@
         sendBtn.disabled = true;
 
         const typing = document.createElement('div');
-        typing.className = 'teras-bubble teras-bubble-bot text-muted fst-italic';
-        typing.textContent = forceAi ? 'Teras meminta jawaban AI...' : 'Teras sedang mengetik...';
+        typing.className = 'teras-bubble teras-bubble-bot d-inline-flex align-items-center gap-2 text-muted';
+        typing.innerHTML = `<span class="teras-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="small">${forceAi ? 'Meminta jawaban AI...' : 'Teras sedang mengetik'}</span>`;
         messagesEl.appendChild(typing);
         scrollBottom();
 

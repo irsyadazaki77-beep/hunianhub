@@ -582,4 +582,189 @@ div.dt-search input.form-control {
 .swal2-popup {
     border-radius: 20px !important;
     font-family: $font-family-sans-serif !important;
+    animation: hhModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+// ============================================================================
+// Airy Neo-Bento Motion & Micro-Interactions
+// ============================================================================
+@keyframes hhFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes hhModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes hhDropdownIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes hhDotPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(184, 243, 91, 0.65);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(184, 243, 91, 0);
+    }
+}
+
+@keyframes hhUrgentPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(220, 38, 38, 0);
+    }
+}
+
+// Top-edge Electric Lime navigation progress bar
+.hh-nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    background: linear-gradient(90deg, #b8f35b 0%, #84cc16 65%, #111111 100%);
+    z-index: 2000;
+    pointer-events: none;
+    opacity: 0;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    &.is-active {
+        opacity: 1;
+    }
+}
+
+// Sticky topbar elevation on scroll
+.topbar-light {
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    &.is-scrolled {
+        background-color: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 6px 20px rgba(17, 17, 17, 0.05);
+        border-bottom-color: #dcdcd6;
+    }
+}
+
+// Tactile spring press on buttons
+.btn {
+    &:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+    &.is-loading {
+        pointer-events: none;
+        opacity: 0.78;
+    }
+}
+
+// Subtle sidebar nav hover nudge
+.sidebar-light .nav-link {
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    &:hover:not(.active) {
+        transform: translateX(2px);
+    }
+    &:active {
+        transform: scale(0.985);
+    }
+}
+
+// Smooth entrance for main page sections & staggered bento row cards
+main > .container,
+main > .row,
+main > .saas-card,
+main > .card,
+main > div > .saas-card {
+    animation: hhFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main > .row:first-of-type > [class*="col-"] {
+    animation: hhFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+main > .row:first-of-type > [class*="col-"]:nth-child(1) { animation-delay: 0ms; }
+main > .row:first-of-type > [class*="col-"]:nth-child(2) { animation-delay: 45ms; }
+main > .row:first-of-type > [class*="col-"]:nth-child(3) { animation-delay: 90ms; }
+main > .row:first-of-type > [class*="col-"]:nth-child(4) { animation-delay: 135ms; }
+main > .row:first-of-type > [class*="col-"]:nth-child(5) { animation-delay: 170ms; }
+main > .row:first-of-type > [class*="col-"]:nth-child(6) { animation-delay: 205ms; }
+
+// Bento card tactile hover lift
+.bento-lime-card,
+.saas-card {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.bento-lime-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(17, 17, 17, 0.08);
+}
+
+// Table row subtle transition
+.table-hover > tbody > tr {
+    transition: background-color 0.14s ease;
+}
+
+// Smooth progress bar animation
+.progress-bar {
+    transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+// Smooth modal & dropdown transitions
+.modal.fade .modal-dialog {
+    transform: translateY(10px) scale(0.97);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.modal.show .modal-dialog {
+    transform: translateY(0) scale(1);
+}
+
+.dropdown-menu.show {
+    animation: hhDropdownIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: top right;
+}
+
+// Tab panel gentle reveal
+.tab-pane.fade.show.active {
+    animation: hhFadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+// Subtle live pulse on lime / urgent indicators
+.bg-lime.rounded-circle,
+.status-pill-lime .dot {
+    animation: hhDotPulse 2.2s ease-in-out infinite;
+}
+
+.status-pill-danger .dot {
+    animation: hhUrgentPulse 2s ease-in-out infinite;
+}
+
+// Respect user accessibility preference
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
