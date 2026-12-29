@@ -66,7 +66,7 @@
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
         <div class="saas-card p-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h6 class="fw-bold mb-0">Laporan per Kategori</h6>
                 <span class="text-muted small">Seluruh Unit Hunian</span>
             </div>
@@ -125,9 +125,9 @@
 </div>
 
 <div class="saas-card overflow-hidden">
-    <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+    <div class="px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="fw-bold mb-0">Laporan Terbaru Masuk</h6>
-        <a href="{{ route('penanganan.dashboard') }}" class="text-primary small fw-semibold text-decoration-none">Proses Semua &rarr;</a>
+        <a href="{{ route('penanganan.dashboard') }}" class="text-primary small fw-semibold text-decoration-none text-nowrap">Proses Semua &rarr;</a>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

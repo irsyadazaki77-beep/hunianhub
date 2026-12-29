@@ -168,7 +168,7 @@
                 </div>
             </header>
 
-            <main class="p-4 flex-grow-1" style="padding-bottom: 6.5rem !important;">
+            <main class="p-3 p-md-4 flex-grow-1" style="padding-bottom: 6.5rem !important;">
                 @yield('content')
             </main>
         </div>
