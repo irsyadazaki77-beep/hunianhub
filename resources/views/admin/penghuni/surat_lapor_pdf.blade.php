@@ -6,16 +6,16 @@
     <style>
         body {
             font-family: DejaVu Sans, sans-serif;
-            font-size: 11px;
+            font-size: 10.5px;
             color: #1f2937;
-            line-height: 1.5;
-            margin: 24px 32px;
+            line-height: 1.42;
+            margin: 14px 28px;
         }
         .header {
             text-align: center;
-            border-bottom: 2px solid #1c1917;
-            padding-bottom: 10px;
-            margin-bottom: 18px;
+            border-bottom: 2px solid #111111;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
         }
         .header h2 {
             margin: 0;
@@ -30,7 +30,7 @@
         }
         .doc-title {
             text-align: center;
-            margin: 16px 0 18px;
+            margin: 10px 0 12px;
         }
         .doc-title h3 {
             margin: 0;
@@ -46,10 +46,10 @@
         table.meta {
             width: 100%;
             border-collapse: collapse;
-            margin: 14px 0 18px;
+            margin: 8px 0 12px;
         }
         table.meta td {
-            padding: 5px 6px;
+            padding: 3.5px 6px;
             vertical-align: top;
         }
         table.meta td.label {
@@ -64,14 +64,14 @@
             border: 1px solid #16a34a;
             background-color: #f0fdf4;
             color: #166534;
-            padding: 8px 12px;
+            padding: 7px 11px;
             border-radius: 4px;
-            font-size: 10.5px;
-            margin: 14px 0 22px;
+            font-size: 10px;
+            margin: 10px 0 14px;
         }
         .sign-wrap {
             width: 100%;
-            margin-top: 36px;
+            margin-top: 20px;
         }
         .sign-wrap td {
             width: 50%;
@@ -79,14 +79,14 @@
             text-align: center;
         }
         .sign-space {
-            height: 62px;
+            height: 44px;
         }
         .footer-note {
-            margin-top: 32px;
-            font-size: 9px;
+            margin-top: 14px;
+            font-size: 8.5px;
             color: #6b7280;
             border-top: 1px solid #e5e7eb;
-            padding-top: 8px;
+            padding-top: 6px;
         }
     </style>
 </head>
@@ -189,7 +189,7 @@
     </table>
 
     @if (! empty($qrUrl))
-        <table style="width: 100%; border: 1px solid #e6e6e2; border-radius: 6px; padding: 8px; margin: 16px 0; background-color: #f6f6f3;">
+        <table style="width: 100%; border: 1px solid #e6e6e2; border-radius: 6px; padding: 6px; margin: 12px 0 0; background-color: #f6f6f3;">
             <tr>
                 @if (! empty($qrDataUri))
                     <td style="width: 82px; vertical-align: middle; text-align: center; padding: 4px;">
