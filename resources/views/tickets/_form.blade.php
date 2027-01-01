@@ -61,6 +61,8 @@
 
             <div class="px-3 px-md-4 pt-3">
 
+                <x-ticket-duplicate-warning />
+
                 <x-ticket-draft
                     :user-id="auth()->id()"
                     :old-input="session()->hasOldInput() || request()->hasAny(['judul', 'kategori', 'deskripsi'])"

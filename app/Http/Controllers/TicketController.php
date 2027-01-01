@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Models\TiketLaporan;
+use App\Services\TicketDuplicateDetector;
 use App\Services\TicketExtraPhotos;
 use App\Support\TicketUrgency;
 use Illuminate\Http\Request;
@@ -48,7 +49,11 @@ class TicketController extends Controller
         return view('tickets.create');
     }
 
-    public function store(StoreTicketRequest $request, TicketExtraPhotos $photos)
+    public function store(
+        StoreTicketRequest $request,
+        TicketExtraPhotos $photos,
+        TicketDuplicateDetector $duplicates
+    )
     {
         abort_unless(
             $request->user()->role === 'penghuni'
@@ -67,6 +72,41 @@ class TicketController extends Controller
         $data['user_id'] = $request->user()->id;
         $data['unit_id'] = $request->user()->unit_id;
         $data['status'] = 'pending';
+
+        // Check for an existing active ticket before writing any files or rows.
+        $matches = $duplicates->find(
+            (int) $data['user_id'],
+            (int) $data['unit_id'],
+            $data['kategori'],
+            $data['judul']
+        );
+
+        if ($matches !== []) {
+            $fingerprint = $duplicates->fingerprint(
+                (int) $data['user_id'],
+                (int) $data['unit_id'],
+                $data['kategori'],
+                $data['judul'],
+                $matches
+            );
+
+            if (! $duplicates->confirmed($request, $fingerprint)) {
+                return redirect()
+                    ->route('tickets.create')
+                    ->withInput([
+                        'judul' => $data['judul'],
+                        'kategori' => $data['kategori'],
+                        'deskripsi' => $data['deskripsi'],
+                        'urgensi' => $data['urgensi'],
+                    ])
+                    ->with('ticket_duplicate_warning', [
+                        'user_id' => $data['user_id'],
+                        'unit_id' => $data['unit_id'],
+                        'matches' => $matches,
+                        'fingerprint' => $fingerprint,
+                    ]);
+            }
+        }
 
         $foto = null;
         $tambahan = [];
